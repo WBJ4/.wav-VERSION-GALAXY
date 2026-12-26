@@ -234,16 +234,42 @@ $('plmake').onclick = () => {
 };
 
 // ---------- toolbar, dock, EQ panel ----------
-// admin password check (note: anyone can read this in the page source)
-const ADMIN_PASSWORD = 'JAYCE1232';
-function unlock() {
-  if ($('pw').value === ADMIN_PASSWORD) { $('lock').classList.add('hidden'); $('adminbox').classList.remove('hidden'); sessionStorage.setItem('admin', '1'); sessionStorage.removeItem('adminRound'); checkLock(); }
-  else { $('pw').value = ''; $('pw').placeholder = 'Wrong password'; }
+// admin and owner codes (note: anyone can read these in the page source)
+const ADMIN_PASSWORD = 'ADMIN777';
+const OWNER_PASSWORD = 'JAYCE1232';
+function showPanels() {
+  const admin = sessionStorage.getItem('admin') === '1', owner = sessionStorage.getItem('owner') === '1';
+  $('lock').classList.toggle('hidden', admin); $('adminbox').classList.toggle('hidden', !admin);
+  if ($('olock')) { $('olock').classList.toggle('hidden', owner); $('ownerbox').classList.toggle('hidden', !owner); }
 }
+function tryCode(inputId, codes, isOwner) {
+  const input = $(inputId);
+  if (!codes.includes(input.value.trim().toUpperCase())) { input.value = ''; input.placeholder = 'Wrong code'; return; }
+  input.value = '';
+  sessionStorage.setItem('admin', '1');
+  if (isOwner) sessionStorage.setItem('owner', '1'); // owner gets admin too
+  sessionStorage.removeItem('adminRound');
+  showPanels(); checkLock();
+}
+const unlock = () => tryCode('pw', [ADMIN_PASSWORD, OWNER_PASSWORD], false);
+const unlockOwner = () => tryCode('opw', [OWNER_PASSWORD], true);
+
+// spoiler codes: tap to show, tap again to hide
+function hideCodes() {
+  ['showadmin', 'showowner'].forEach(id => { const b = $(id); if (b) { b.textContent = 'Tap to show'; b.classList.remove('shown'); } });
+}
+[['showadmin', ADMIN_PASSWORD], ['showowner', OWNER_PASSWORD]].forEach(([id, code]) => {
+  const b = $(id); if (!b) return;
+  b.onclick = () => { const show = b.classList.toggle('shown'); b.textContent = show ? code : 'Tap to show'; };
+});
 $('pwgo').onclick = unlock;
 $('pw').onkeydown = e => { if (e.key === 'Enter') unlock(); };
-if (sessionStorage.getItem('admin') === '1') { $('lock').classList.add('hidden'); $('adminbox').classList.remove('hidden'); }
-document.querySelectorAll('.dockbtn[data-view]').forEach(b => b.onclick = () => {
+if ($('opwgo')) {
+  $('opwgo').onclick = unlockOwner;
+  $('opw').onkeydown = e => { if (e.key === 'Enter') unlockOwner(); };
+}
+showPanels();
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   $('view-' + b.dataset.view).classList.remove('hidden');
   document.querySelectorAll('.dockbtn').forEach(x => x.classList.remove('active'));
@@ -251,7 +277,9 @@ document.querySelectorAll('.dockbtn[data-view]').forEach(b => b.onclick = () => 
   if (b.dataset.view === 'liked') renderLiked();
   if (b.dataset.view === 'playlists') { openPl = null; renderPlaylists(); }
 });
-$('eqbtn').onclick = () => panel.classList.toggle('hidden');
+$('eqbtn').onclick = () => { if ($('ownerpanel')) $('ownerpanel').classList.add('hidden'); panel.classList.toggle('hidden'); };
+if ($('ownerbtn')) $('ownerbtn').onclick = () => { panel.classList.add('hidden'); hideCodes(); $('ownerpanel').classList.toggle('hidden'); };
+if ($('admintab')) $('admintab').addEventListener('click', () => panel.classList.add('hidden'));
 
 // ---------- gear: theme picker ----------
 const gear = document.createElement('button');
@@ -295,8 +323,8 @@ async function checkLock() {
     const mine = sessionStorage.getItem('adminRound');
     if (mine === null) sessionStorage.setItem('adminRound', round);
     else if (mine !== round) {
-      sessionStorage.removeItem('admin'); sessionStorage.removeItem('adminRound');
-      $('pw').value = ''; $('adminbox').classList.add('hidden'); $('lock').classList.remove('hidden');
+      ['admin', 'owner', 'adminRound'].forEach(k => sessionStorage.removeItem(k));
+      $('pw').value = ''; showPanels();
     }
   } catch (e) {}
 }
@@ -366,6 +394,54 @@ function welcome() {
   }), 1000);
 }
 
+// ---------- featured sound (everyone sees it) and admin tab ----------
+// each pick is saved as a new number on the free counter service
+const soundId = name => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 1000000007, 7);
+async function showFeatured() {
+  const box = $('featured'); if (!box) return;
+  try {
+    const round = await countCall('get', 'featround');
+    const id = round ? await countCall('get', 'feat-' + round) : 0;
+    const file = allFiles.find(f => soundId(f) === id);
+    box.innerHTML = '';
+    if (!file) return;
+    const label = document.createElement('h3'); label.className = 'gradtext'; label.textContent = 'Featured sound';
+    const bubble = makeBubble(file, allFiles); bubble.classList.add('featured');
+    box.append(label, bubble);
+    if (current) setButtons(current, !player.paused);
+  } catch (e) {}
+}
+function renderAdmin() {
+  const pick = $('featpick'), list = $('dllist');
+  pick.innerHTML = ''; list.innerHTML = '';
+  pick.add(new Option('No featured sound', ''));
+  allFiles.forEach(f => {
+    pick.add(new Option(nameOf(f), f));
+    const a = document.createElement('a'); a.href = urlOf(f); a.download = f; a.textContent = '\u2193 ' + nameOf(f);
+    list.appendChild(a);
+  });
+}
+if ($('admintab')) {
+  $('admintab').addEventListener('click', renderAdmin);
+  $('featset').onclick = async () => {
+    const btn = $('featset'), file = $('featpick').value;
+    btn.textContent = 'Saving...';
+    try {
+      const round = await countCall('hit', 'featround');
+      const res = await fetch('https://abacus.jasoncameron.dev/create/gy2-audios-wbj4/feat-' + round + '?initializer=' + (file ? soundId(file) : 0));
+      if (!res.ok) throw new Error(res.status);
+      await showFeatured();
+      btn.textContent = 'Saved!';
+    } catch (e) { btn.textContent = 'Failed, try again'; }
+  };
+  // show the admin tab only while the panel is unlocked
+  setInterval(() => {
+    const on = sessionStorage.getItem('admin') === '1';
+    $('admintab').classList.toggle('hidden', !on);
+    if (!on && !$('view-admin').classList.contains('hidden')) document.querySelector('[data-view="explore"]').click();
+  }, 500);
+}
+
 // ---------- enter ----------
 enterBtn.addEventListener('click', async () => {
   whoop(); welcome(); intro.classList.add('leave');
@@ -375,5 +451,6 @@ enterBtn.addEventListener('click', async () => {
     manifest = (await res.json()).map(m => typeof m === 'string' ? { name: m, date: '' } : m); // works with either list style
     allFiles = manifest.map(m => m.name);
     fill(gallery, allFiles, 'No sounds found yet.');
+    showFeatured();
   } catch (e) { gallery.textContent = 'No sounds found yet.'; }
 });
