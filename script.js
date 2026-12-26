@@ -9,7 +9,7 @@ let liked = load('liked', []);
 let playlists = load('playlists', []); // [{name, pic, songs:[]}]
 let theme = load('theme', { a: '#7ab0ff', b: '#b36bff', c: '#ff6bd6', bg: '#070b16' });
 let shuffleOn = false, autoplayOn = true;
-let allFiles = [];
+let allFiles = [], manifest = [];
 
 // ---------- theme ----------
 function applyTheme() {
@@ -139,6 +139,8 @@ function makeBubble(file, list) {
   bubble.className = 'bubble'; bubble.dataset.file = file;
   bubble.innerHTML = '<button class="dots">\u22ef</button><button class="play">\u25b6</button><div class="name gradtext"></div><div class="bar"><span></span></div>';
   bubble.querySelector('.name').textContent = nameOf(file);
+  const info = manifest.find(m => m.name === file);
+  if (info && info.date) { const tag = document.createElement('span'); tag.className = 'num'; tag.textContent = new Date(info.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); bubble.appendChild(tag); }
   bubble.querySelector('.play').onclick = () => { playSfx('click'); playFile(file, list); };
   bubble.querySelector('.dots').onclick = e => { e.stopPropagation(); playSfx('click'); openMenu(bubble, file); };
   bubble.addEventListener('mouseenter', () => playSfx('hover'));
@@ -191,8 +193,15 @@ $('plmake').onclick = () => {
 };
 
 // ---------- toolbar, dock, EQ panel ----------
-$('shuffle').onclick = e => { shuffleOn = !shuffleOn; e.target.textContent = 'Shuffle: ' + (shuffleOn ? 'on' : 'off'); e.target.classList.toggle('on', shuffleOn); };
-$('autoplay').onclick = e => { autoplayOn = !autoplayOn; e.target.textContent = 'Autoplay: ' + (autoplayOn ? 'on' : 'off'); e.target.classList.toggle('on', autoplayOn); };
+// admin password check (note: anyone can read this in the page source)
+const ADMIN_PASSWORD = 'JAYCE1232';
+function unlock() {
+  if ($('pw').value === ADMIN_PASSWORD) { $('lock').classList.add('hidden'); $('adminbox').classList.remove('hidden'); sessionStorage.setItem('admin', '1'); }
+  else { $('pw').value = ''; $('pw').placeholder = 'Wrong password'; }
+}
+$('pwgo').onclick = unlock;
+$('pw').onkeydown = e => { if (e.key === 'Enter') unlock(); };
+if (sessionStorage.getItem('admin') === '1') { $('lock').classList.add('hidden'); $('adminbox').classList.remove('hidden'); }
 document.querySelectorAll('.dockbtn[data-view]').forEach(b => b.onclick = () => {
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   $('view-' + b.dataset.view).classList.remove('hidden');
@@ -208,7 +217,7 @@ const gear = document.createElement('button');
 gear.id = 'gear'; gear.textContent = '\u2699'; gear.className = 'hidden';
 document.body.appendChild(gear);
 const themeBox = document.createElement('div'); themeBox.id = 'themebox'; themeBox.className = 'hidden';
-themeBox.innerHTML = '<div class="panelrow"><label>Color 1</label><input type="color" id="t-a"></div><div class="panelrow"><label>Color 2</label><input type="color" id="t-b"></div><div class="panelrow"><label>Color 3</label><input type="color" id="t-c"></div><div class="panelrow"><label>Back</label><input type="color" id="t-bg"></div><button id="t-reset">Reset theme</button>';
+themeBox.innerHTML = '<div class="panelrow"><label>Color 1</label><input type="color" id="t-a"></div><div class="panelrow"><label>Color 2</label><input type="color" id="t-b"></div><div class="panelrow"><label>Color 3</label><input type="color" id="t-c"></div><div class="panelrow"><label>Back</label><input type="color" id="t-bg"></div><button id="t-reset">Reset theme</button><hr><button id="shuffle" class="pill">Shuffle: off</button><button id="autoplay" class="pill on">Autoplay: on</button>';
 document.body.appendChild(themeBox);
 ['a', 'b', 'c', 'bg'].forEach(k => {
   const el = $('t-' + k); el.value = theme[k];
@@ -219,14 +228,38 @@ $('t-reset').onclick = () => {
   ['a', 'b', 'c', 'bg'].forEach(k => $('t-' + k).value = theme[k]);
 };
 gear.onclick = () => themeBox.classList.toggle('hidden');
+$('shuffle').onclick = e => { shuffleOn = !shuffleOn; e.target.textContent = 'Shuffle: ' + (shuffleOn ? 'on' : 'off'); e.target.classList.toggle('on', shuffleOn); };
+$('autoplay').onclick = e => { autoplayOn = !autoplayOn; e.target.textContent = 'Autoplay: ' + (autoplayOn ? 'on' : 'off'); e.target.classList.toggle('on', autoplayOn); };
+
+// ---------- whoop sound with echo trail (made in code) ----------
+function whoop() {
+  const c = new (window.AudioContext || window.webkitAudioContext)();
+  const out = c.createGain(); out.gain.value = 0.35;
+  const delay = c.createDelay(); delay.delayTime.value = 0.22;
+  const fb = c.createGain(); fb.gain.value = 0.5;
+  const echo = c.createGain(); echo.gain.value = 0.6;
+  out.connect(c.destination);
+  out.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(echo); echo.connect(c.destination);
+  [0, 0.16].forEach((t, i) => {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(260 * (i ? 1.5 : 1), c.currentTime + t);
+    o.frequency.exponentialRampToValueAtTime(1500 * (i ? 1.5 : 1), c.currentTime + t + 0.5);
+    g.gain.setValueAtTime(0.0001, c.currentTime + t);
+    g.gain.exponentialRampToValueAtTime(0.9, c.currentTime + t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t + 0.9);
+    o.connect(g); g.connect(out); o.start(c.currentTime + t); o.stop(c.currentTime + t + 1);
+  });
+}
 
 // ---------- enter ----------
 enterBtn.addEventListener('click', async () => {
-  playSfx('enter'); intro.classList.add('leave');
+  whoop(); intro.classList.add('leave');
   setTimeout(() => { intro.remove(); museum.classList.remove('hidden'); dock.classList.remove('hidden'); gear.classList.remove('hidden'); }, 800);
   try {
     const res = await fetch('manifest.json');
-    allFiles = await res.json();
+    manifest = await res.json();
+    allFiles = manifest.map(m => m.name);
     fill(gallery, allFiles, 'No sounds found yet.');
   } catch (e) { gallery.textContent = 'No sounds found yet.'; }
 });
