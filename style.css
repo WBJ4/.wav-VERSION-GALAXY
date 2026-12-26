@@ -23,7 +23,17 @@ body {
   transition: opacity 0.8s, transform 0.8s;
 }
 #intro.leave { opacity: 0; transform: scale(1.15); pointer-events: none; }
-#intro h1 { font-size: 3rem; font-weight: 300; letter-spacing: 0.2em; animation: rise 1.2s ease both; }
+#intro h1 {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 3.4rem; font-weight: 700; letter-spacing: 0.06em;
+  text-align: center;
+  background: linear-gradient(90deg, #7ab0ff, #b36bff, #ff6bd6, #6bf0ff, #7ab0ff);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 14px #9b6bffaa);
+  animation: rise 1.2s ease both, galaxyText 6s linear infinite;
+}
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 
 button {
@@ -53,7 +63,29 @@ button:active { transform: scale(0.95); }
 }
 .bubble:hover { transform: translateY(-6px); box-shadow: 0 10px 40px #4a7bff44; }
 .bubble.playing { box-shadow: 0 0 40px #7ab0ff88; border-color: #7ab0ff; }
-.bubble .name { text-align: center; word-break: break-word; }
+.bubble .name {
+  text-align: center; word-break: break-word;
+  font-weight: 700; font-size: 1.15rem; letter-spacing: 0.04em;
+  background: linear-gradient(90deg, #7ab0ff, #b36bff, #ff6bd6, #6bf0ff, #7ab0ff);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: galaxyText 6s linear infinite;
+  filter: drop-shadow(0 0 8px #9b6bff88);
+}
+@keyframes galaxyText { to { background-position: 300% 0; } }
+.gy2 {
+  position: fixed; inset: 0; z-index: -1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 38vw; font-weight: 900; letter-spacing: 0.05em;
+  color: #9b6bff55; filter: blur(28px);
+  pointer-events: none; user-select: none;
+}
+#museum h2 {
+  background: linear-gradient(90deg, #7ab0ff, #b36bff, #ff6bd6);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 .bubble .play { width: 64px; height: 64px; border-radius: 50%; padding: 0; font-size: 1.4rem; }
 .bubble .bar { width: 100%; height: 6px; border-radius: 3px; background: #ffffff22; overflow: hidden; }
 .bubble .bar span { display: block; height: 100%; width: 0; background: #7ab0ff; }
