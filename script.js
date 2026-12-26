@@ -264,9 +264,11 @@ $('shuffle').onclick = e => { shuffleOn = !shuffleOn; e.target.textContent = 'Sh
 $('autoplay').onclick = e => { autoplayOn = !autoplayOn; e.target.textContent = 'Autoplay: ' + (autoplayOn ? 'on' : 'off'); e.target.classList.toggle('on', autoplayOn); };
 
 // ---------- view counter (free Abacus service) ----------
-fetch('https://abacus.jasoncameron.dev/hit/gy2-audios-wbj4/visits')
-  .then(r => r.json())
-  .then(d => { $('views').textContent = d.value; })
+// counts each browser once, then only reads the total
+const counted = load('counted-v2', false);
+fetch('https://abacus.jasoncameron.dev/' + (counted ? 'get' : 'hit') + '/gy2-audios-wbj4/visitors-v2')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => { $('views').textContent = d.value; save('counted-v2', true); })
   .catch(() => { $('views').textContent = 'unavailable'; });
 
 // ---------- whoop sound with echo trail (made in code) ----------
