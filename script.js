@@ -118,6 +118,15 @@ function openMenu(bubble, file) {
   const addBtn = document.createElement('button'); addBtn.textContent = 'Add to playlist';
   addBtn.onclick = () => showPlaylistChoices(m, file);
   m.append(likeBtn, addBtn);
+  // download only shows while the admin panel is unlocked
+  if (sessionStorage.getItem('admin') === '1') {
+    const dl = document.createElement('button'); dl.textContent = 'Download';
+    dl.onclick = () => {
+      const a = document.createElement('a'); a.href = urlOf(file); a.download = file;
+      document.body.appendChild(a); a.click(); a.remove(); closeMenus();
+    };
+    m.appendChild(dl);
+  }
   bubble.appendChild(m);
 }
 function showPlaylistChoices(m, file) {
