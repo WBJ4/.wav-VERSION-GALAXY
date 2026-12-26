@@ -287,6 +287,25 @@ if ($('resetviews')) $('resetviews').onclick = async () => {
   } catch (e) { $('resetviews').textContent = 'Reset failed'; }
 };
 
+// ---------- bubbly click sound on every button (made in code) ----------
+let fxCtx;
+function bloop() {
+  fxCtx = fxCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (fxCtx.state === 'suspended') fxCtx.resume();
+  const o = fxCtx.createOscillator(), g = fxCtx.createGain(), t = fxCtx.currentTime;
+  o.type = 'sine';
+  o.frequency.setValueAtTime(420, t);
+  o.frequency.exponentialRampToValueAtTime(900, t + 0.08);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(g); g.connect(fxCtx.destination); o.start(t); o.stop(t + 0.13);
+}
+document.addEventListener('click', e => {
+  const hit = e.target.closest('button, .plcard');
+  if (hit && hit.id !== 'enter') bloop(); // Enter keeps its whoop
+}, true);
+
 // ---------- whoop sound with echo trail (made in code) ----------
 function whoop() {
   const c = new (window.AudioContext || window.webkitAudioContext)();
@@ -308,9 +327,21 @@ function whoop() {
   });
 }
 
+// ---------- soft welcome voice ----------
+// plays sfx/welcome.wav if you add one, otherwise uses the browser's text to speech
+function welcome() {
+  const clip = new Audio('sfx/welcome.wav');
+  setTimeout(() => clip.play().catch(() => {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance('Welcome to Galaxy Audios. Choose one to listen to below.');
+    u.rate = 0.9; u.pitch = 1.1; u.volume = 0.8;
+    speechSynthesis.speak(u);
+  }), 1000);
+}
+
 // ---------- enter ----------
 enterBtn.addEventListener('click', async () => {
-  whoop(); intro.classList.add('leave');
+  whoop(); welcome(); intro.classList.add('leave');
   setTimeout(() => { intro.remove(); museum.classList.remove('hidden'); dock.classList.remove('hidden'); gear.classList.remove('hidden'); }, 800);
   try {
     const res = await fetch('manifest.json');
