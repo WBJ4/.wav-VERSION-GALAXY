@@ -78,6 +78,12 @@ button:active { transform: scale(0.95); }
 .plcard .row { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; }
 .plcard .row button { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
 .plcard ul { list-style: none; padding: 0; margin: 0; width: 100%; font-size: 0.85rem; opacity: 0.85; }
+.plcard { cursor: pointer; }
+.pldetail { grid-column: 1 / -1; width: 100%; max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.7rem; }
+.pldetail h3 { text-align: center; font-size: 1.6rem; margin: 0; }
+.songrow { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.8rem; background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 18px; }
+.songrow span { flex: 1; word-break: break-word; }
+.songrow button { padding: 0.35rem 0.75rem; }
 
 .credits { text-align: center; padding: 3rem 1rem; }
 .credits h3 { font-family: 'Fredoka', system-ui, sans-serif; font-size: 2rem; }
@@ -97,10 +103,14 @@ button:active { transform: scale(0.95); }
 .panelrow { display: flex; align-items: center; gap: 0.8rem; }
 .panelrow label { width: 70px; }
 .panelrow input { flex: 1; }
+
+/* floating gear and theme box */
 #gear { position: fixed; top: 16px; right: 18px; z-index: 12; width: 46px; height: 46px; padding: 0; font-size: 1.5rem; background: none; border: none; backdrop-filter: none; animation: spin 12s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #themebox { position: fixed; top: 70px; right: 18px; z-index: 12; width: min(260px, 85vw); background: #12162bee; border: 1px solid #ffffff33; border-radius: 22px; padding: 1rem 1.2rem; backdrop-filter: blur(16px); display: flex; flex-direction: column; gap: 0.8rem; }
 #themebox input[type=color] { flex: 1; height: 32px; border: none; background: none; padding: 0; }
-.num { position: absolute; top: 12px; left: 14px; font-size: 0.8rem; font-weight: 900; opacity: 0.8; }
 #themebox .pill { width: 100%; }
 #themebox hr { width: 100%; border: none; border-top: 1px solid #ffffff33; }
+
+/* upload dates on bubbles */
+.num { position: absolute; top: 12px; left: 14px; font-size: 0.8rem; font-weight: 900; opacity: 0.8; }
