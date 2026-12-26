@@ -258,7 +258,7 @@ enterBtn.addEventListener('click', async () => {
   setTimeout(() => { intro.remove(); museum.classList.remove('hidden'); dock.classList.remove('hidden'); gear.classList.remove('hidden'); }, 800);
   try {
     const res = await fetch('manifest.json');
-    manifest = await res.json();
+    manifest = (await res.json()).map(m => typeof m === 'string' ? { name: m, date: '' } : m); // works with either list style
     allFiles = manifest.map(m => m.name);
     fill(gallery, allFiles, 'No sounds found yet.');
   } catch (e) { gallery.textContent = 'No sounds found yet.'; }
