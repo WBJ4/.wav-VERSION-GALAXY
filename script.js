@@ -264,12 +264,28 @@ $('shuffle').onclick = e => { shuffleOn = !shuffleOn; e.target.textContent = 'Sh
 $('autoplay').onclick = e => { autoplayOn = !autoplayOn; e.target.textContent = 'Autoplay: ' + (autoplayOn ? 'on' : 'off'); e.target.classList.toggle('on', autoplayOn); };
 
 // ---------- view counter (free Abacus service) ----------
-// counts each browser once, then only reads the total
-const counted = load('counted-v2', false);
-fetch('https://abacus.jasoncameron.dev/' + (counted ? 'get' : 'hit') + '/gy2-audios-wbj4/visitors-v2')
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(d => { $('views').textContent = d.value; save('counted-v2', true); })
-  .catch(() => { $('views').textContent = 'unavailable'; });
+// counts each browser once. "Reset views" starts a new round at zero.
+const countCall = (action, key) => fetch('https://abacus.jasoncameron.dev/' + action + '/gy2-audios-wbj4/' + key)
+  .then(r => { if (r.status === 404) return { value: 0 }; if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(d => d.value);
+async function showViews() {
+  try {
+    const round = await countCall('get', 'resets');
+    const counted = load('counted-r' + round, false);
+    $('views').textContent = await countCall(counted ? 'get' : 'hit', 'visitors-r' + round);
+    save('counted-r' + round, true);
+  } catch (e) { $('views').textContent = 'unavailable'; }
+}
+showViews();
+if ($('resetviews')) $('resetviews').onclick = async () => {
+  if (!confirm('Reset views to zero?')) return;
+  try {
+    const round = await countCall('hit', 'resets');
+    save('counted-r' + round, true); // so you don't count yourself
+    $('views').textContent = 0;
+    $('resetviews').textContent = 'Views reset!';
+  } catch (e) { $('resetviews').textContent = 'Reset failed'; }
+};
 
 // ---------- whoop sound with echo trail (made in code) ----------
 function whoop() {
