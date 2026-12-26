@@ -18,13 +18,9 @@
   </div>
 
   <main id="museum" class="hidden">
-    <h2 id="title">GALAXY IS ON TOP!!</h2>
+    <h2 id="title">GALAXY ON TOP</h2>
 
     <section id="view-explore" class="view">
-      <div class="toolbar">
-        <button id="shuffle" class="pill">Shuffle: off</button>
-        <button id="autoplay" class="pill on">Autoplay: on</button>
-      </div>
       <div id="gallery"></div>
     </section>
 
@@ -44,15 +40,20 @@
       <div class="credits">
         <h3>Credits</h3>
         <p>Owner: GY2</p>
-        <p>Built with Claude +</p>
       </div>
     </section>
   </main>
 
   <aside id="panel" class="hidden">
+    <div id="lock" class="panelrow">
+      <input id="pw" type="password" placeholder="Admin password">
+      <button id="pwgo" class="pill">Unlock</button>
+    </div>
+    <div id="adminbox" class="hidden">
     <div class="panelrow"><label>Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" value="1"></div>
     <div class="panelrow"><label>Bass</label><input id="bass" type="range" min="-12" max="12" step="1" value="0"></div>
     <div class="panelrow"><label>Reverb</label><input id="reverb" type="range" min="0" max="1" step="0.05" value="0"></div>
+    </div>
   </aside>
 
   <nav id="dock" class="hidden">
