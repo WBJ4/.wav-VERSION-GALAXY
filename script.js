@@ -99,12 +99,14 @@ player.addEventListener('timeupdate', () => {
 });
 
 // ---------- little menu on each bubble ----------
-function closeMenus() { document.querySelectorAll('.menu').forEach(m => m.remove()); }
+function closeMenus() { document.querySelectorAll('.menu').forEach(m => { m.parentElement.style.zIndex = ''; m.remove(); }); }
 document.addEventListener('click', e => { if (!e.target.closest('.menu') && !e.target.closest('.dots')) closeMenus(); });
 
 function openMenu(bubble, file) {
   closeMenus();
   const m = document.createElement('div'); m.className = 'menu';
+  m.addEventListener('click', e => e.stopPropagation()); // keeps the menu open while you pick
+  bubble.style.zIndex = 30; // keeps the menu above the other bubbles
   const isLiked = liked.includes(file);
   m.innerHTML = '<div class="hey">Hey there</div>';
   const likeBtn = document.createElement('button');
@@ -120,17 +122,20 @@ function openMenu(bubble, file) {
 }
 function showPlaylistChoices(m, file) {
   m.innerHTML = '<div class="hey">Pick a playlist</div>';
-  const newBtn = document.createElement('button'); newBtn.textContent = '+ New playlist';
-  newBtn.onclick = () => {
-    const name = prompt('Playlist name?'); if (!name) return;
-    playlists.push({ name, pic: '', songs: [file] }); save('playlists', playlists); closeMenus(); renderPlaylists();
-  };
-  m.appendChild(newBtn);
-  playlists.forEach((p, i) => {
+  const done = text => { save('playlists', playlists); renderPlaylists(); m.innerHTML = ''; const d = document.createElement('div'); d.className = 'hey'; d.textContent = text; m.appendChild(d); setTimeout(closeMenus, 1200); };
+  playlists.forEach(p => {
     const b = document.createElement('button'); b.textContent = p.name;
-    b.onclick = () => { if (!p.songs.includes(file)) p.songs.push(file); save('playlists', playlists); closeMenus(); renderPlaylists(); };
+    b.onclick = () => { if (!p.songs.includes(file)) p.songs.push(file); done('Added to ' + p.name); };
     m.appendChild(b);
   });
+  const input = document.createElement('input'); input.type = 'text'; input.placeholder = 'New playlist name';
+  input.style.width = '100%';
+  const newBtn = document.createElement('button'); newBtn.textContent = '+ Create and add';
+  newBtn.onclick = () => {
+    const name = input.value.trim(); if (!name) { input.focus(); return; }
+    playlists.push({ name, pic: '', songs: [file] }); done('Added to ' + name);
+  };
+  m.append(input, newBtn);
 }
 
 // ---------- bubbles ----------
@@ -155,8 +160,33 @@ function fill(box, files, emptyText) {
 function renderLiked() { fill(likedBox, liked.filter(f => allFiles.includes(f)), 'No liked songs yet. Tap the three dots on a sound.'); }
 
 // ---------- playlists ----------
-function renderPlaylists() {
+let openPl = null; // which playlist is open
+function renderDetail(animate) {
+  const p = playlists[openPl];
+  const page = document.createElement('div'); page.className = 'pldetail' + (animate ? ' view' : '');
+  const mk = (box, t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { playSfx('click'); fn(); }; box.appendChild(b); };
+  const top = document.createElement('div'); top.className = 'toolbar';
+  mk(top, '\u2190 Back', () => { openPl = null; renderPlaylists(); });
+  mk(top, '\u25b6 Play all', () => { if (p.songs.length) playFile(p.songs[0], p.songs); });
+  const title = document.createElement('h3'); title.className = 'gradtext'; title.textContent = p.name;
+  page.append(top, title);
+  if (!p.songs.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No songs yet. Tap the three dots on a sound.'; page.appendChild(e); }
+  const move = (i, to) => { if (to < 0 || to >= p.songs.length) return; [p.songs[i], p.songs[to]] = [p.songs[to], p.songs[i]]; save('playlists', playlists); renderPlaylists(); };
+  p.songs.forEach((s, i) => {
+    const row = document.createElement('div'); row.className = 'songrow';
+    const label = document.createElement('span'); label.textContent = (i + 1) + '. ' + nameOf(s); row.appendChild(label);
+    mk(row, '\u25b6', () => playFile(s, p.songs));
+    mk(row, '\u2191', () => move(i, i - 1));
+    mk(row, '\u2193', () => move(i, i + 1));
+    mk(row, '\u2715', () => { p.songs.splice(i, 1); save('playlists', playlists); renderPlaylists(); });
+    page.appendChild(row);
+  });
+  plBox.appendChild(page);
+}
+function renderPlaylists(animate) {
   plBox.innerHTML = '';
+  document.querySelector('#view-playlists .toolbar').classList.toggle('hidden', openPl !== null);
+  if (openPl !== null) { renderDetail(animate); return; }
   if (!playlists.length) { plBox.innerHTML = '<p class="empty">No playlists yet. Make one above.</p>'; return; }
   playlists.forEach((p, i) => {
     const card = document.createElement('div'); card.className = 'plcard';
@@ -184,6 +214,8 @@ function renderPlaylists() {
       inp.click();
     });
     mk('Delete', () => { if (confirm('Delete this playlist?')) { playlists.splice(i, 1); save('playlists', playlists); renderPlaylists(); } });
+    card.onclick = e => { if (!e.target.closest('button')) { openPl = i; playSfx('click'); renderPlaylists(true); } };
+    mk('Open', () => { openPl = i; renderPlaylists(true); });
     card.append(pic, title, ul, row); plBox.appendChild(card);
   });
 }
@@ -208,7 +240,7 @@ document.querySelectorAll('.dockbtn[data-view]').forEach(b => b.onclick = () => 
   document.querySelectorAll('.dockbtn').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); playSfx('click');
   if (b.dataset.view === 'liked') renderLiked();
-  if (b.dataset.view === 'playlists') renderPlaylists();
+  if (b.dataset.view === 'playlists') { openPl = null; renderPlaylists(); }
 });
 $('eqbtn').onclick = () => panel.classList.toggle('hidden');
 
