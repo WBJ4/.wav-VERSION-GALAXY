@@ -95,7 +95,7 @@ button:active { transform: scale(0.95); }
 .dockbtn { padding: 0.55rem 1.1rem; }
 .dockbtn.active { border-color: var(--a); box-shadow: 0 0 14px #7ab0ff66; }
 
-#panel {
+#panel, #ownerpanel {
   position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 9; width: min(360px, 90vw);
   background: #12162bee; border: 1px solid #ffffff33; border-radius: 22px; padding: 1rem 1.2rem; backdrop-filter: blur(16px);
   display: flex; flex-direction: column; gap: 0.8rem;
@@ -103,7 +103,7 @@ button:active { transform: scale(0.95); }
 .panelrow { display: flex; align-items: center; gap: 0.8rem; }
 .panelrow label { width: 70px; }
 .panelrow input { flex: 1; }
-#adminbox { display: flex; flex-direction: column; gap: 0.8rem; }
+#adminbox, #ownerbox { display: flex; flex-direction: column; gap: 0.8rem; }
 #resetviews, #resetviews:hover, #resetviews:active { flex: 1; text-align: left; padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; backdrop-filter: none; transform: none; color: var(--a); text-decoration: underline; }
 
 /* floating gear and theme box */
@@ -116,6 +116,25 @@ button:active { transform: scale(0.95); }
 
 /* upload dates on bubbles */
 .num { position: absolute; top: 12px; left: 14px; font-size: 0.8rem; font-weight: 900; opacity: 0.8; }
+
+/* spoiler codes */
+.spoiler, .spoiler:hover, .spoiler:active { flex: 1; transform: none; border: none; border-radius: 6px; padding: 0.35rem 0.6rem; background: #05060c; color: #ffffff77; font-size: 0.8rem; backdrop-filter: none; }
+.spoiler.shown { background: #ffffff1f; color: var(--text); font-size: 1rem; }
+
+/* featured sound */
+#featured { max-width: 520px; margin: 0 auto; }
+#featured:not(:empty) { margin-bottom: 1.8rem; }
+#featured h3 { text-align: center; margin: 0 0 0.6rem; font-size: 1.3rem; }
+#featured .bubble.featured { padding: 3rem 1.5rem 1.8rem; background: #9fd4ff2e; border: 2px solid #9fd4ff; box-shadow: 0 0 40px #9fd4ff88; }
+#featured .name { font-size: 1.4rem; }
+#featured .play { width: 84px; height: 84px; font-size: 1.8rem; }
+
+/* admin tab */
+.adminpage { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.7rem; }
+.adminpage h3 { margin: 0.8rem 0 0; }
+#featpick { font: inherit; padding: 0.6rem; border-radius: 12px; background: #12162b; color: var(--text); border: 1px solid #ffffff33; }
+#dllist { display: flex; flex-direction: column; gap: 0.4rem; }
+#dllist a { color: var(--text); text-decoration: none; padding: 0.6rem 0.8rem; background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 14px; }
 
 /* phones */
 @media (max-width: 600px) {
@@ -134,6 +153,6 @@ button:active { transform: scale(0.95); }
   .songrow { flex-wrap: wrap; justify-content: flex-end; }
   .songrow span { flex-basis: 100%; }
   #dock { width: 100%; justify-content: center; gap: 0.3rem; bottom: max(10px, env(safe-area-inset-bottom)); }
-  .dockbtn { flex: 1; min-width: 0; padding: 0.7rem 0.1rem; font-size: 0.68rem; }
-  #panel { bottom: 80px; }
+  .dockbtn { flex: 1; min-width: 0; padding: 0.7rem 0; font-size: 0.6rem; }
+  #panel, #ownerpanel { bottom: 80px; }
 }
