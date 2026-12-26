@@ -228,7 +228,7 @@ $('plmake').onclick = () => {
 // admin password check (note: anyone can read this in the page source)
 const ADMIN_PASSWORD = 'JAYCE1232';
 function unlock() {
-  if ($('pw').value === ADMIN_PASSWORD) { $('lock').classList.add('hidden'); $('adminbox').classList.remove('hidden'); sessionStorage.setItem('admin', '1'); }
+  if ($('pw').value === ADMIN_PASSWORD) { $('lock').classList.add('hidden'); $('adminbox').classList.remove('hidden'); sessionStorage.setItem('admin', '1'); sessionStorage.removeItem('adminRound'); checkLock(); }
   else { $('pw').value = ''; $('pw').placeholder = 'Wrong password'; }
 }
 $('pwgo').onclick = unlock;
@@ -277,11 +277,29 @@ async function showViews() {
   } catch (e) { $('views').textContent = 'unavailable'; }
 }
 showViews();
+
+// a reset also locks the panel again for everyone else
+async function checkLock() {
+  if (sessionStorage.getItem('admin') === null) return;
+  try {
+    const round = String(await countCall('get', 'resets'));
+    const mine = sessionStorage.getItem('adminRound');
+    if (mine === null) sessionStorage.setItem('adminRound', round);
+    else if (mine !== round) {
+      sessionStorage.removeItem('admin'); sessionStorage.removeItem('adminRound');
+      $('pw').value = ''; $('adminbox').classList.add('hidden'); $('lock').classList.remove('hidden');
+    }
+  } catch (e) {}
+}
+checkLock();
+setInterval(checkLock, 30000);
+
 if ($('resetviews')) $('resetviews').onclick = async () => {
   if (!confirm('Reset views to zero?')) return;
   try {
     const round = await countCall('hit', 'resets');
     save('counted-r' + round, true); // so you don't count yourself
+    sessionStorage.setItem('adminRound', String(round)); // you stay unlocked
     $('views').textContent = 0;
     $('resetviews').textContent = 'Views reset!';
   } catch (e) { $('resetviews').textContent = 'Reset failed'; }
