@@ -103,6 +103,8 @@ button:active { transform: scale(0.95); }
 .panelrow { display: flex; align-items: center; gap: 0.8rem; }
 .panelrow label { width: 70px; }
 .panelrow input { flex: 1; }
+#adminbox { display: flex; flex-direction: column; gap: 0.8rem; }
+#resetviews { flex: 1; padding: 0.2rem 0.8rem; font-size: 0.85rem; background: none; border: 1px solid var(--a); border-radius: 8px; backdrop-filter: none; color: var(--text); }
 
 /* floating gear and theme box */
 #gear { position: fixed; top: 16px; right: 18px; z-index: 12; width: 46px; height: 46px; padding: 0; font-size: 1.5rem; background: none; border: none; backdrop-filter: none; animation: spin 12s linear infinite; }
@@ -114,3 +116,24 @@ button:active { transform: scale(0.95); }
 
 /* upload dates on bubbles */
 .num { position: absolute; top: 12px; left: 14px; font-size: 0.8rem; font-weight: 900; opacity: 0.8; }
+
+/* phones */
+@media (max-width: 600px) {
+  body { padding-bottom: 110px; }
+  #intro { padding: 0 1rem; }
+  #intro h1 { font-size: 2.2rem; }
+  #museum { padding: 4.5rem 0.7rem 1rem; }
+  #museum h2 { font-size: 1.6rem; }
+  #gallery, #liked, #playlists { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+  .bubble { padding: 2.6rem 0.7rem 1rem; border-radius: 22px; gap: 0.7rem; }
+  .bubble .name { font-size: 0.9rem; }
+  .bubble .play { width: 56px; height: 56px; }
+  .num { font-size: 0.65rem; top: 16px; left: 12px; }
+  .menu { right: 4px; min-width: 150px; }
+  .plcard { padding: 0.8rem 0.5rem; }
+  .songrow { flex-wrap: wrap; justify-content: flex-end; }
+  .songrow span { flex-basis: 100%; }
+  #dock { width: 100%; justify-content: center; gap: 0.3rem; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .dockbtn { flex: 1; min-width: 0; padding: 0.7rem 0.1rem; font-size: 0.68rem; }
+  #panel { bottom: 80px; }
+}
