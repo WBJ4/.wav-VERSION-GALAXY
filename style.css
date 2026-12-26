@@ -104,7 +104,7 @@ button:active { transform: scale(0.95); }
 .panelrow label { width: 70px; }
 .panelrow input { flex: 1; }
 #adminbox { display: flex; flex-direction: column; gap: 0.8rem; }
-#resetviews { flex: 1; padding: 0.2rem 0.8rem; font-size: 0.85rem; background: none; border: 1px solid var(--a); border-radius: 8px; backdrop-filter: none; color: var(--text); }
+#resetviews, #resetviews:hover, #resetviews:active { flex: 1; text-align: left; padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; backdrop-filter: none; transform: none; color: var(--a); text-decoration: underline; }
 
 /* floating gear and theme box */
 #gear { position: fixed; top: 16px; right: 18px; z-index: 12; width: 46px; height: 46px; padding: 0; font-size: 1.5rem; background: none; border: none; backdrop-filter: none; animation: spin 12s linear infinite; }
