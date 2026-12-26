@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GY2 AUDIOS!</title>
+  <title>GY2 audios</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
@@ -13,14 +13,55 @@
   <div class="gy2">GY2</div>
 
   <div id="intro">
-    <h1>GY2 AUDIOS!</h1>
+    <h1>GY2 audios</h1>
     <button id="enter">Enter</button>
   </div>
 
   <main id="museum" class="hidden">
-    <h2>GALAXY ON TOP!!</h2>
-    <div id="gallery"></div>
+    <h2 id="title">GALAXY IS ON TOP!!</h2>
+
+    <section id="view-explore" class="view">
+      <div class="toolbar">
+        <button id="shuffle" class="pill">Shuffle: off</button>
+        <button id="autoplay" class="pill on">Autoplay: on</button>
+      </div>
+      <div id="gallery"></div>
+    </section>
+
+    <section id="view-liked" class="view hidden">
+      <div id="liked"></div>
+    </section>
+
+    <section id="view-playlists" class="view hidden">
+      <div class="toolbar">
+        <input id="plname" placeholder="New playlist name">
+        <button id="plmake" class="pill">Create</button>
+      </div>
+      <div id="playlists"></div>
+    </section>
+
+    <section id="view-credits" class="view hidden">
+      <div class="credits">
+        <h3>Credits</h3>
+        <p>Owner: GY2</p>
+        <p>Built with Claude +</p>
+      </div>
+    </section>
   </main>
+
+  <aside id="panel" class="hidden">
+    <div class="panelrow"><label>Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" value="1"></div>
+    <div class="panelrow"><label>Bass</label><input id="bass" type="range" min="-12" max="12" step="1" value="0"></div>
+    <div class="panelrow"><label>Reverb</label><input id="reverb" type="range" min="0" max="1" step="0.05" value="0"></div>
+  </aside>
+
+  <nav id="dock" class="hidden">
+    <button data-view="explore" class="dockbtn active">Explore</button>
+    <button data-view="liked" class="dockbtn">Liked</button>
+    <button data-view="playlists" class="dockbtn">Playlists</button>
+    <button data-view="credits" class="dockbtn">Credits</button>
+    <button id="eqbtn" class="dockbtn">EQ</button>
+  </nav>
 
   <script src="script.js"></script>
 </body>
