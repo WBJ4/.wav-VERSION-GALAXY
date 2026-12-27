@@ -23,6 +23,7 @@ jobs:
       - run: node scripts/discord-bot.js
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK_TOP: ${{ secrets.DISCORD_WEBHOOK_TOP }}
       - name: Remember what was posted
         if: always()
         run: |
