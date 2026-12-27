@@ -120,6 +120,137 @@
   </div>
 
   <div id="news" class="hidden">
+    <h3>What's new in V 4.0</h3>
+    <ul>
+      <li>Search bar</li>
+      <li>Mini player</li>
+      <li>Play counts</li>
+      <li>Lyrics page and song page</li>
+      <li>Owner page with owner rules</li>
+      <li>Top played box</li>
+      <li>GY2 upload panel</li>
+      <li>Delete uploaded sounds</li>
+    </ul>
+    <button id="newsclose">Close</button>
+  </div>
+
+  <aside id="gy2panel" class="hidden">
+    <div id="glock">
+      <input id="gemail" type="email" placeholder="Email">
+      <input id="gpass" type="password" placeholder="Password">
+      <button id="glogin">Unlock</button>
+    </div>
+    <div id="gbox" class="hidden">
+      <input id="gfile" type="file" accept=".wav,.mp3,.ogg,audio/*">
+      <button id="gupload">Upload</button>
+      <select id="gpick"></select>
+      <button id="gdelete">Delete</button>
+      <button id="gout">Lock</button>
+    </div>
+    <div id="gmsg"></div>
+  </aside>
+
+  <nav id="dock" class="hidden">
+    <button data-view="explore" class="dockbtn active">Explore</button>
+    <button data-view="liked" class="dockbtn">Liked</button>
+    <button data-view="playlists" class="dockbtn">Playlists</button>
+    <button data-view="credits" class="dockbtn">Info</button>
+    <button id="eqbtn" class="dockbtn">Admin</button>
+    <button id="ownerbtn" class="dockbtn">Owner</button>
+    <button id="gy2btn" class="dockbtn">GY2</button>
+  </nav>
+
+  <script src="cloud-config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
+
+    <section id="view-playlists" class="view hidden">
+      <div class="toolbar">
+        <input id="plname" placeholder="New playlist name">
+        <button id="plmake" class="pill">Create</button>
+      </div>
+      <div id="playlists"></div>
+    </section>
+
+    <section id="view-song" class="view hidden">
+      <div id="songpage"></div>
+    </section>
+
+    <section id="view-owner" class="view hidden">
+      <div class="adminpage">
+        <h3>Owner rules</h3>
+        <ol>
+          <li>Never share the owner code.</li>
+          <li>Only show a code when nobody is watching your screen.</li>
+          <li>Reset views only when you mean to. It locks everyone's panels.</li>
+          <li>Check new sounds and lyrics before you share the site.</li>
+        </ol>
+        <h3>Views</h3>
+        <button id="resetviews2">Reset to zero</button>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view hidden">
+      <div class="adminpage">
+        <h3>Admin rules</h3>
+        <ol>
+          <li>Don't share the admin password.</li>
+          <li>Ask before changing the featured sound.</li>
+          <li>Don't repost downloads or say you made them.</li>
+        </ol>
+        <h3>Featured sound</h3>
+        <select id="featpick"></select>
+        <button id="featset">Set featured</button>
+        <h3>Downloads</h3>
+        <div id="dllist"></div>
+      </div>
+    </section>
+
+    <section id="view-credits" class="view hidden">
+      <div class="credits">
+        <h3>Info</h3>
+        <p>Owner: GY2</p>
+        <p>Co-owner: Rozzy</p>
+        <p>Views: <span id="views">...</span></p>
+      </div>
+    </section>
+  </main>
+
+  <aside id="panel" class="hidden">
+    <div id="lock" class="panelrow">
+      <input id="pw" type="password" placeholder="Admin password">
+      <button id="pwgo" class="pill">Unlock</button>
+    </div>
+    <div id="adminbox" class="hidden">
+    <div class="panelrow"><label>Volume</label><input id="vol" type="range" min="0" max="1" step="0.01" value="1"></div>
+    <div class="panelrow"><label>Bass</label><input id="bass" type="range" min="-12" max="12" step="1" value="0"></div>
+    <div class="panelrow"><label>Reverb</label><input id="reverb" type="range" min="0" max="1" step="0.05" value="0"></div>
+    <button id="admintab" data-view="admin" class="pill hidden">Rules and downloads</button>
+    </div>
+  </aside>
+
+  <aside id="ownerpanel" class="hidden">
+    <div id="olock" class="panelrow">
+      <input id="opw" type="password" placeholder="Owner code">
+      <button id="opwgo" class="pill">Unlock</button>
+    </div>
+    <div id="ownerbox" class="hidden">
+      <div class="panelrow"><label>Views</label><button id="resetviews">Reset to zero</button></div>
+      <div class="panelrow"><label>Admin</label><button id="showadmin" class="spoiler">Tap to show</button></div>
+      <div class="panelrow"><label>Owner</label><button id="showowner" class="spoiler">Tap to show</button></div>
+      <button id="ownertab" data-view="owner" class="pill">Owner rules</button>
+    </div>
+  </aside>
+
+  <div id="mini" class="hidden">
+    <span id="mininame"></span>
+    <button id="miniprev">&#9198;</button>
+    <button id="miniplay">&#9654;</button>
+    <button id="mininext">&#9197;</button>
+  </div>
+
+  <div id="news" class="hidden">
     <h3>What's new in V 6.0</h3>
     <ul>
       <li>Search bar</li>
