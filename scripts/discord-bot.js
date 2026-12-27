@@ -59,7 +59,7 @@ async function update(state, slot, hook, key, text) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: text, allowed_mentions: { parse: [] } })
     });
-    if (!r.ok) throw new Error('Discord would not take the post: ' + r.status);
+    if (!r.ok) throw new Error('Discord would not take the post: ' + r.status + ' ' + await r.text());
     id = (await r.json()).id;
   }
   state[slot] = { key, id, channel, text };
@@ -69,6 +69,29 @@ async function update(state, slot, hook, key, text) {
     if (!r.ok && r.status !== 404) console.log('Could not delete the old post: ' + r.status);
   }
   console.log(slot + ': updated');
+}
+
+// posts once when the version number on the site changes (old announcements stay)
+const clean = t => t.replace(/<[^>]*>/g, '').replace(/&#39;/g, "'").replace(/&amp;/g, '&').trim();
+async function announce(state) {
+  const hook = (process.env.DISCORD_WEBHOOK_NEWS || '').trim();
+  if (!hook) return;
+  const page = await (await fetch(SITE + 'index.html?t=' + Date.now())).text();
+  const found = page.match(/What's new in (V\s*[\d.]+)<\/h3>\s*<ul>([\s\S]*?)<\/ul>/);
+  if (!found) return console.log('news: could not find the list on the site');
+  const version = found[1];
+  if (state.news && state.news.key === version) return console.log('news: no change');
+  const items = [...found[2].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => '- ' + clean(m[1]));
+  const text = '# GY2 audios ' + version + ' is out!\nGo to the __[link](<' + SITE + '>)__\n## What\'s new\n' + items.join('\n');
+  const r = await fetch(hook + '?wait=true', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content: text, allowed_mentions: { parse: [] } })
+  });
+  if (!r.ok) throw new Error('Discord would not take the announcement: ' + r.status + ' ' + await r.text());
+  state.news = { key: version, id: (await r.json()).id };
+  fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
+  console.log('news: posted ' + version);
 }
 
 async function main() {
@@ -90,6 +113,7 @@ async function main() {
   const top = plays.filter(p => p.n > 0).sort((a, b) => b.n - a.n).slice(0, 3).map(p => p.f);
   await update(state, 'top', TOP_WEBHOOK, top.join('|'),
     TOP_TEXT.replace('{list}', () => top.map((f, i) => '**' + (i + 1) + '.** ' + nameOf(f)).join('\n')).replace('{link}', SITE));
+  await announce(state);
 }
 
 main().catch(e => { console.error(e.message); process.exit(1); });
