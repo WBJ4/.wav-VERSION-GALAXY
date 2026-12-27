@@ -129,6 +129,42 @@ $('miniplay').onclick = () => { if (player.paused) { if (ctx) ctx.resume(); play
 $('miniprev').onclick = () => prev();
 $('mininext').onclick = () => next();
 
+// drag the bubble around, leaving a slime trail
+let drag = null, lastSlime = 0;
+function moveMini(x, y) {
+  const m = $('mini');
+  m.style.left = Math.max(0, Math.min(x, innerWidth - m.offsetWidth)) + 'px';
+  m.style.top = Math.max(0, Math.min(y, innerHeight - m.offsetHeight)) + 'px';
+  m.style.right = 'auto';
+  m.style.bottom = 'auto';
+}
+function dropSlime() {
+  const r = $('mini').getBoundingClientRect(), s = document.createElement('div');
+  const size = 18 + Math.random() * 28;
+  s.className = 'slime';
+  s.style.width = s.style.height = size + 'px';
+  s.style.left = r.left + r.width / 2 - size / 2 + (Math.random() * 30 - 15) + 'px';
+  s.style.top = r.top + r.height / 2 - size / 2 + (Math.random() * 30 - 15) + 'px';
+  s.onanimationend = () => s.remove();
+  document.body.appendChild(s);
+}
+$('mini').addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  const r = $('mini').getBoundingClientRect();
+  drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+  $('mini').setPointerCapture(e.pointerId);
+});
+$('mini').addEventListener('pointermove', e => {
+  if (!drag) return;
+  moveMini(e.clientX - drag.dx, e.clientY - drag.dy);
+  if (Date.now() - lastSlime > 45) { lastSlime = Date.now(); dropSlime(); }
+});
+['pointerup', 'pointercancel'].forEach(t => $('mini').addEventListener(t, () => { drag = null; }));
+addEventListener('resize', () => {
+  const m = $('mini');
+  if (m.style.left) moveMini(parseFloat(m.style.left), parseFloat(m.style.top));
+});
+
 // ---------- search and what's new ----------
 $('search').oninput = () => {
   const q = $('search').value.trim().toLowerCase();
