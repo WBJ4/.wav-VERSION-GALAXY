@@ -117,7 +117,11 @@ function openMenu(bubble, file) {
   };
   const addBtn = document.createElement('button'); addBtn.textContent = 'Add to playlist';
   addBtn.onclick = () => showPlaylistChoices(m, file);
-  m.append(likeBtn, addBtn);
+  const lyricBtn = document.createElement('button'); lyricBtn.textContent = 'View lyrics';
+  lyricBtn.onclick = () => openSong(file, true);
+  const pageBtn = document.createElement('button'); pageBtn.textContent = 'View song page';
+  pageBtn.onclick = () => openSong(file, false);
+  m.append(likeBtn, addBtn, lyricBtn, pageBtn);
   // download only shows while the admin panel is unlocked
   if (sessionStorage.getItem('admin') === '1') {
     const dl = document.createElement('button'); dl.textContent = 'Download';
@@ -167,6 +171,42 @@ function fill(box, files, emptyText) {
   if (current) setButtons(current, !player.paused);
 }
 function renderLiked() { fill(likedBox, liked.filter(f => allFiles.includes(f)), 'No liked songs yet. Tap the three dots on a sound.'); }
+
+// ---------- song page and lyrics ----------
+// lyrics come from a text file in the audio folder with the same name as the song
+let backView = 'view-explore';
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  $(id).classList.remove('hidden');
+}
+function openSong(file, toLyrics) {
+  closeMenus();
+  const shown = document.querySelector('.view:not(.hidden)');
+  if (shown && shown.id !== 'view-song') backView = shown.id;
+  const page = $('songpage'); page.innerHTML = '';
+  const mk = (box, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; box.appendChild(b); return b; };
+  mk(page, '\u2190 Back', () => { showView(backView); if (backView === 'view-liked') renderLiked(); });
+  const card = makeBubble(file, allFiles); card.classList.add('songcard');
+  const row = document.createElement('div'); row.className = 'songactions';
+  mk(row, '+ Add to playlist', e => { e.stopPropagation(); openMenu(card, file); showPlaylistChoices(card.querySelector('.menu'), file); });
+  if (sessionStorage.getItem('admin') === '1') mk(row, '\u2193 Download', () => {
+    const a = document.createElement('a'); a.href = urlOf(file); a.download = file;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  card.appendChild(row);
+  const lyrics = document.createElement('div'); lyrics.className = 'lyrics'; lyrics.textContent = 'Loading lyrics...';
+  page.append(card, lyrics);
+  showView('view-song');
+  if (current) setButtons(current, !player.paused);
+  window.scrollTo(0, 0);
+  fetch(urlOf(nameOf(file) + '.txt'), { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : '')
+    .catch(() => '')
+    .then(text => {
+      lyrics.textContent = text.trim() || 'No lyrics yet.';
+      if (toLyrics) lyrics.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+}
 
 // ---------- playlists ----------
 let openPl = null; // which playlist is open
