@@ -19,16 +19,19 @@
     <button id="enter">Enter</button>
   </div>
 
-  <main id="museum" class="hidden">
+  <main id="museum" class="hidden library">
     <h2 id="title">GALAXY ON TOP</h2>
 
     <section id="view-explore" class="view">
+      <div id="hero">
+        <div id="featured"></div>
+        <div id="topplayed"></div>
+      </div>
       <div class="toolbar">
         <input id="search" type="text" placeholder="Search sounds">
         <button id="newsbtn">What's new</button>
       </div>
-      <div id="featured"></div>
-      <div id="topplayed"></div>
+      <h3 class="libtitle gradtext">Library</h3>
       <div id="gallery"></div>
     </section>
 
@@ -129,6 +132,10 @@
     <ul>
       <li>Updated mini player</li>
       <li>Discord button</li>
+      <li>New library layout</li>
+      <li>Top played beside featured audio</li>
+      <li>Audios in two columns</li>
+      <li>Cleaner bottom buttons</li>
     </ul>
     <button id="newsclose">Close</button>
   </div>
@@ -142,6 +149,7 @@
     <div id="gbox" class="hidden">
       <input id="gfile" type="file" accept=".wav,.mp3,.ogg,audio/*">
       <button id="gupload">Upload</button>
+      <button id="glayout">Layout: Library</button>
       <button id="gout">Lock</button>
       <div id="glist"></div>
       </div>
