@@ -1,6 +1,11 @@
 // posts the featured audio and top played in Discord, and removes the old post
 const fs = require('fs');
+// ===== YOUR WORDS: change these however you like (\n means new line) =====
+const FEATURED_TEXT = '# FEATURED AUDIO\n**{name}**\n\n[Listen on GY2 audios](<{link}>)';
+const TOP_TEXT = '# TOP PLAYED\n{list}\n\n[Listen on GY2 audios](<{link}>)';
+// ==========================================================================
 const WEBHOOK = (process.env.DISCORD_WEBHOOK || '').trim();
+const TOP_WEBHOOK = (process.env.DISCORD_WEBHOOK_TOP || '').trim() || WEBHOOK; // second channel
 const SITE = 'https://wbj4.github.io/GY2-Audio-s/';
 const COUNTER = 'https://abacus.jasoncameron.dev/get/gy2-audios-wbj4/';
 const SB_URL = 'https://neyjvqxdvddptvdjscxc.supabase.co';
@@ -41,12 +46,15 @@ async function sounds() {
 }
 
 // post the new message first, then delete the old one
-async function update(state, slot, key, text) {
+async function update(state, slot, hook, key, text) {
   const old = state[slot] || {};
-  if ((old.key || '') === key) return console.log(slot + ': no change');
+  const info = await fetch(hook);
+  if (!info.ok) throw new Error('Discord does not know the ' + slot + ' webhook: ' + info.status);
+  const channel = (await info.json()).channel_id;
+  if ((old.key || '') === key && old.channel === channel && (!key || old.text === text)) return console.log(slot + ': no change');
   let id = null;
   if (key) {
-    const r = await fetch(WEBHOOK + '?wait=true', {
+    const r = await fetch(hook + '?wait=true', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: text, allowed_mentions: { parse: [] } })
@@ -54,10 +62,10 @@ async function update(state, slot, key, text) {
     if (!r.ok) throw new Error('Discord would not take the post: ' + r.status);
     id = (await r.json()).id;
   }
-  state[slot] = { key, id };
+  state[slot] = { key, id, channel, text };
   fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
   if (old.id) {
-    const r = await fetch(WEBHOOK + '/messages/' + old.id, { method: 'DELETE' });
+    const r = await fetch(hook + '/messages/' + old.id, { method: 'DELETE' });
     if (!r.ok && r.status !== 404) console.log('Could not delete the old post: ' + r.status);
   }
   console.log(slot + ': updated');
@@ -71,7 +79,8 @@ async function main() {
   const round = await count('featround');
   const id = round ? await count('feat-' + round) : 0;
   const featured = all.find(f => soundId(f) === id) || '';
-  await update(state, 'featured', featured, '\u2B50 **FEATURED AUDIO**\n' + nameOf(featured) + '\n' + SITE);
+  await update(state, 'featured', WEBHOOK, featured,
+    FEATURED_TEXT.replace('{name}', () => nameOf(featured)).replace('{link}', SITE));
 
   const plays = [];
   for (const f of all) {
@@ -79,7 +88,8 @@ async function main() {
     await wait(400);
   }
   const top = plays.filter(p => p.n > 0).sort((a, b) => b.n - a.n).slice(0, 3).map(p => p.f);
-  await update(state, 'top', top.join('|'), '\uD83C\uDFC6 **TOP PLAYED**\n' + top.map((f, i) => (i + 1) + '. ' + nameOf(f)).join('\n') + '\n' + SITE);
+  await update(state, 'top', TOP_WEBHOOK, top.join('|'),
+    TOP_TEXT.replace('{list}', () => top.map((f, i) => '**' + (i + 1) + '.** ' + nameOf(f)).join('\n')).replace('{link}', SITE));
 }
 
 main().catch(e => { console.error(e.message); process.exit(1); });
