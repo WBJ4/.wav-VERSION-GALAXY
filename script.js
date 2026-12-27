@@ -208,6 +208,17 @@ function openMenu(bubble, file) {
     };
     m.appendChild(dl);
   }
+  // delete and lock only show while GY2 is unlocked
+  if (gToken) {
+    if (cloudFiles.has(file)) {
+      const del = document.createElement('button'); del.textContent = 'Delete';
+      del.onclick = () => { closeMenus(); deleteSound(file); };
+      m.appendChild(del);
+    }
+    const lockBtn = document.createElement('button'); lockBtn.textContent = 'Lock';
+    lockBtn.onclick = () => { gToken = null; gShow(); gSay('Locked'); closeMenus(); };
+    m.appendChild(lockBtn);
+  }
   bubble.appendChild(m);
 }
 function showPlaylistChoices(m, file) {
@@ -462,12 +473,7 @@ if ($('ownertab')) {
 // the password is checked by Supabase, it is never saved in this code
 let gToken = null; // forgotten when the page closes
 const gSay = text => $('gmsg').textContent = text;
-function gList() {
-  const pick = $('gpick'); pick.innerHTML = '';
-  pick.add(new Option('Pick an uploaded sound', ''));
-  allFiles.filter(f => cloudFiles.has(f)).forEach(f => pick.add(new Option(nameOf(f), f)));
-}
-function gShow() { $('glock').classList.toggle('hidden', !!gToken); $('gbox').classList.toggle('hidden', !gToken); if (gToken) gList(); }
+function gShow() { $('glock').classList.toggle('hidden', !!gToken); $('gbox').classList.toggle('hidden', !gToken); }
 $('gy2btn').onclick = () => { panel.classList.add('hidden'); $('ownerpanel').classList.add('hidden'); $('gy2panel').classList.toggle('hidden'); };
 ['eqbtn', 'ownerbtn'].forEach(id => $(id).addEventListener('click', () => $('gy2panel').classList.add('hidden')));
 $('glogin').onclick = async () => {
@@ -483,12 +489,9 @@ $('glogin').onclick = async () => {
     gToken = (await res.json()).access_token; gShow(); gSay('Unlocked');
   } catch (e) { gSay('Could not connect'); }
 };
-$('gout').onclick = () => { gToken = null; gShow(); gSay('Locked'); };
-$('gdelete').onclick = async () => {
-  const name = $('gpick').value;
-  if (!name) return gSay('Pick a sound first');
+// used by the three dots menu while GY2 is unlocked
+async function deleteSound(name) {
   if (!confirm('Delete ' + nameOf(name) + ' for good?')) return;
-  gSay('Deleting...');
   try {
     const res = await fetch(SB_URL + '/storage/v1/object/' + SB_BUCKET + '/' + encodeURIComponent(name), {
       method: 'DELETE',
@@ -497,16 +500,18 @@ $('gdelete').onclick = async () => {
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
       if (res.status === 401 || /exp|jwt/i.test(d.message || '')) { gToken = null; gShow(); }
-      return gSay('Delete failed: ' + (d.message || res.status));
+      return alert('Delete failed: ' + (d.message || res.status));
     }
     if (current === name) { player.pause(); current = null; $('mini').classList.add('hidden'); }
     cloudFiles.delete(name);
     manifest = manifest.filter(m => m.name !== name);
     const i = allFiles.indexOf(name); if (i > -1) allFiles.splice(i, 1);
     fill(gallery, allFiles, 'No sounds found yet.');
-    renderTop(); showFeatured(); gList(); gSay('Deleted');
-  } catch (e) { gSay('Delete failed, try again'); }
-};
+    liked = liked.filter(f => f !== name); save('liked', liked);
+    playlists.forEach(p => { p.songs = p.songs.filter(f => f !== name); }); save('playlists', playlists);
+    renderLiked(); renderPlaylists(); renderTop(); showFeatured();
+  } catch (e) { alert('Delete failed, try again'); }
+}
 $('gupload').onclick = async () => {
   const file = $('gfile').files[0];
   if (!file) return gSay('Pick a file first');
@@ -524,7 +529,7 @@ $('gupload').onclick = async () => {
     if (res.ok) {
       cloudFiles.add(name); manifest.unshift({ name, date: new Date().toISOString() }); allFiles.unshift(name);
       fill(gallery, allFiles, 'No sounds found yet.');
-      $('gfile').value = ''; gList(); gSay('Uploaded!');
+      $('gfile').value = ''; gSay('Uploaded!');
     } else {
       const d = await res.json().catch(() => ({}));
       gSay('Upload failed: ' + (d.message || res.status));
@@ -658,7 +663,7 @@ async function showFeatured() {
     const file = allFiles.find(f => soundId(f) === id);
     box.innerHTML = '';
     if (!file) return;
-    const label = document.createElement('h3'); label.className = 'gradtext'; label.textContent = 'Featured sound';
+    const label = document.createElement('h3'); label.className = 'gradtext'; label.textContent = 'Featured audio';
     const bubble = makeBubble(file, allFiles); bubble.classList.add('featured');
     box.append(label, bubble);
     if (current) setButtons(current, !player.paused);
@@ -667,7 +672,7 @@ async function showFeatured() {
 function renderAdmin() {
   const pick = $('featpick'), list = $('dllist');
   pick.innerHTML = ''; list.innerHTML = '';
-  pick.add(new Option('No featured sound', ''));
+  pick.add(new Option('No featured audio', ''));
   allFiles.forEach(f => {
     pick.add(new Option(nameOf(f), f));
     const a = document.createElement('a'); a.href = dlUrlOf(f); a.download = f; a.textContent = '\u2193 ' + nameOf(f);
