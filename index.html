@@ -13,7 +13,7 @@
   <div class="gy2">GY2</div>
 
   <div id="intro">
-    <h1>GY2 audios (V 4.0)</h1>
+    <h1>GY2 audios (V 5.0)</h1>
     <button id="enter">Enter</button>
   </div>
 
@@ -21,6 +21,10 @@
     <h2 id="title">GALAXY ON TOP</h2>
 
     <section id="view-explore" class="view">
+      <div class="toolbar">
+        <input id="search" type="text" placeholder="Search sounds">
+        <button id="newsbtn">What's new</button>
+      </div>
       <div id="featured"></div>
       <div id="gallery"></div>
     </section>
@@ -91,6 +95,24 @@
       <div class="panelrow"><label>Owner</label><button id="showowner" class="spoiler">Tap to show</button></div>
     </div>
   </aside>
+
+  <div id="mini" class="hidden">
+    <span id="mininame"></span>
+    <button id="miniprev">&#9198;</button>
+    <button id="miniplay">&#9654;</button>
+    <button id="mininext">&#9197;</button>
+  </div>
+
+  <div id="news" class="hidden">
+    <h3>What's new in V 5.0</h3>
+    <ul>
+      <li>Search bar</li>
+      <li>Mini player</li>
+      <li>Play counts</li>
+      <li>Lyrics page and song page</li>
+    </ul>
+    <button id="newsclose">Close</button>
+  </div>
 
   <nav id="dock" class="hidden">
     <button data-view="explore" class="dockbtn active">Explore</button>
