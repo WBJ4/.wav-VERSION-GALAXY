@@ -59,18 +59,22 @@ const cloudUrl = f => SB_URL + '/storage/v1/object/public/' + SB_BUCKET + '/' + 
 const urlOf = f => cloudFiles.has(f) ? cloudUrl(f) : 'audio/' + encodeURIComponent(f);
 const dlUrlOf = f => cloudFiles.has(f) ? cloudUrl(f) + '?download=' + encodeURIComponent(f) : urlOf(f);
 async function cloudSongs(existing) {
-  if (typeof SB_URL === 'undefined') return [];
+  if (typeof SB_URL === 'undefined') return existing;
   try {
     const res = await fetch(SB_URL + '/storage/v1/object/list/' + SB_BUCKET, {
       method: 'POST',
       headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prefix: '', limit: 200, offset: 0, sortBy: { column: 'created_at', order: 'desc' } })
+      body: JSON.stringify({ prefix: '', limit: 1000, offset: 0, sortBy: { column: 'created_at', order: 'desc' } })
     });
-    if (!res.ok) return [];
-    return (await res.json())
-      .filter(o => /\.(wav|mp3|ogg)$/i.test(o.name) && !existing.some(m => m.name === o.name))
-      .map(o => { cloudFiles.add(o.name); return { name: o.name, date: o.created_at }; });
-  } catch (e) { return []; }
+    if (!res.ok) return existing;
+    const list = await res.json();
+    const names = new Set(list.map(o => o.name));
+    // a "hidden" marker means that GitHub song was deleted from the site
+    const kept = existing.filter(m => !names.has(soundId(m.name) + '.hidden'));
+    return kept.concat(list
+      .filter(o => /\.(wav|mp3|ogg)$/i.test(o.name) && !kept.some(m => m.name === o.name))
+      .map(o => { cloudFiles.add(o.name); return { name: o.name, date: o.created_at }; }));
+  } catch (e) { return existing; }
 }
 let queue = [];
 
@@ -210,11 +214,9 @@ function openMenu(bubble, file) {
   }
   // delete and lock only show while GY2 is unlocked
   if (gToken) {
-    if (cloudFiles.has(file)) {
-      const del = document.createElement('button'); del.textContent = 'Delete';
-      del.onclick = () => { closeMenus(); deleteSound(file); };
-      m.appendChild(del);
-    }
+    const del = document.createElement('button'); del.textContent = 'Delete';
+    del.onclick = () => { closeMenus(); deleteSound(file); };
+    m.appendChild(del);
     const lockBtn = document.createElement('button'); lockBtn.textContent = 'Lock';
     lockBtn.onclick = () => { gToken = null; gShow(); gSay('Locked'); closeMenus(); };
     m.appendChild(lockBtn);
@@ -491,11 +493,15 @@ $('glogin').onclick = async () => {
 };
 // used by the three dots menu while GY2 is unlocked
 async function deleteSound(name) {
-  if (!confirm('Delete ' + nameOf(name) + ' for good?')) return;
+  if (!confirm('Delete ' + nameOf(name) + ' from the site?')) return;
   try {
-    const res = await fetch(SB_URL + '/storage/v1/object/' + SB_BUCKET + '/' + encodeURIComponent(name), {
-      method: 'DELETE',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + gToken }
+    // uploads get erased, GitHub songs get a marker that hides them for everyone
+    const up = cloudFiles.has(name);
+    const target = up ? name : soundId(name) + '.hidden';
+    const res = await fetch(SB_URL + '/storage/v1/object/' + SB_BUCKET + '/' + encodeURIComponent(target), {
+      method: up ? 'DELETE' : 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + gToken, 'Content-Type': 'text/plain' },
+      body: up ? undefined : 'hidden'
     });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
@@ -707,7 +713,7 @@ enterBtn.addEventListener('click', async () => {
   try {
     const res = await fetch('manifest.json');
     manifest = (await res.json()).map(m => typeof m === 'string' ? { name: m, date: '' } : m); // works with either list style
-    manifest = manifest.concat(await cloudSongs(manifest));
+    manifest = await cloudSongs(manifest);
     manifest.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
     allFiles = manifest.map(m => m.name);
     fill(gallery, allFiles, 'No sounds found yet.');
