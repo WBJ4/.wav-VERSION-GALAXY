@@ -130,6 +130,10 @@ const syncPlayer = () => { if (current) setButtons(current, !player.paused); upd
 player.addEventListener('play', syncPlayer);
 player.addEventListener('pause', syncPlayer);
 $('miniplay').onclick = () => { if (player.paused) { if (ctx) ctx.resume(); player.play().catch(() => {}); } else player.pause(); };
+// the ring around the bubble fills as the sound plays
+player.addEventListener('timeupdate', () => {
+  if (player.duration) $('mini').style.setProperty('--p', (player.currentTime / player.duration * 100) + '%');
+});
 $('miniprev').onclick = () => prev();
 $('mininext').onclick = () => next();
 
@@ -466,7 +470,45 @@ if ($('ownertab')) {
 // the password is checked by Supabase, it is never saved in this code
 let gToken = null; // forgotten when the page closes
 const gSay = text => $('gmsg').textContent = text;
-function gShow() { $('glock').classList.toggle('hidden', !!gToken); $('gbox').classList.toggle('hidden', !gToken); }
+function gShow() { $('glock').classList.toggle('hidden', !!gToken); $('gbox').classList.toggle('hidden', !gToken); if (gToken) gList(); }
+
+// your uploads, each with a delete button (tap twice to be sure)
+function gList() {
+  const box = $('glist'); box.innerHTML = '';
+  allFiles.filter(f => cloudFiles.has(f)).forEach(f => {
+    const row = document.createElement('div'); row.className = 'grow';
+    const text = document.createElement('span'); text.textContent = nameOf(f);
+    const del = document.createElement('button'); del.textContent = 'Delete';
+    del.onclick = () => {
+      if (del.textContent === 'Delete') { del.textContent = 'Sure?'; setTimeout(() => del.textContent = 'Delete', 3000); return; }
+      gDelete(f);
+    };
+    row.append(text, del); box.appendChild(row);
+  });
+  if (!box.children.length) box.textContent = 'No uploads yet';
+}
+async function gDelete(name) {
+  gSay('Deleting...');
+  try {
+    const res = await fetch(SB_URL + '/storage/v1/object/' + SB_BUCKET + '/' + encodeURIComponent(name), {
+      method: 'DELETE',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + gToken }
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      if (res.status === 401 || /exp|jwt/i.test(d.message || '')) { gToken = null; gShow(); }
+      return gSay('Delete failed: ' + (d.message || res.status));
+    }
+    if (current === name) { player.pause(); current = null; $('mini').classList.add('hidden'); }
+    cloudFiles.delete(name);
+    manifest = manifest.filter(m => m.name !== name);
+    const i = allFiles.indexOf(name); if (i > -1) allFiles.splice(i, 1);
+    fill(gallery, allFiles, 'No sounds found yet.');
+    liked = liked.filter(f => f !== name); save('liked', liked);
+    playlists.forEach(p => { p.songs = p.songs.filter(f => f !== name); }); save('playlists', playlists);
+    renderLiked(); renderPlaylists(); renderTop(); showFeatured(); gList(); gSay('Deleted');
+  } catch (e) { gSay('Delete failed, try again'); }
+}
 $('gy2btn').onclick = () => { panel.classList.add('hidden'); $('ownerpanel').classList.add('hidden'); $('gy2panel').classList.toggle('hidden'); };
 ['eqbtn', 'ownerbtn'].forEach(id => $(id).addEventListener('click', () => $('gy2panel').classList.add('hidden')));
 $('glogin').onclick = async () => {
@@ -482,6 +524,15 @@ $('glogin').onclick = async () => {
     gToken = (await res.json()).access_token; gShow(); gSay('Unlocked');
   } catch (e) { gSay('Could not connect'); }
 };
+// Discord button
+const DISCORD_INVITE = 'https://discord.gg/57cYjN3rnY';
+$('discordbtn').onclick = () => {
+  const b = $('discordbtn');
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  if (!DISCORD_INVITE) return;
+  setTimeout(() => { if (!window.open(DISCORD_INVITE, '_blank')) location.href = DISCORD_INVITE; }, 600);
+};
+
 $('gout').onclick = () => { gToken = null; gShow(); gSay('Locked'); };
 $('gupload').onclick = async () => {
   const file = $('gfile').files[0];
@@ -500,7 +551,7 @@ $('gupload').onclick = async () => {
     if (res.ok) {
       cloudFiles.add(name); manifest.unshift({ name, date: new Date().toISOString() }); allFiles.unshift(name);
       fill(gallery, allFiles, 'No sounds found yet.');
-      $('gfile').value = ''; gSay('Uploaded!');
+      $('gfile').value = ''; gList(); gSay('Uploaded!');
     } else {
       const d = await res.json().catch(() => ({}));
       gSay('Upload failed: ' + (d.message || res.status));
