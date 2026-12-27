@@ -136,7 +136,8 @@ button:active { transform: scale(0.95); }
 #songpage .name { font-size: 1.5rem; }
 #songpage .play { width: 90px; height: 90px; font-size: 1.9rem; }
 .songactions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
-.lyrics { white-space: pre-wrap; text-align: center; line-height: 1.7; padding: 1.2rem; background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 22px; }
+#songpage h3 { text-align: center; margin: 0; font-size: 1.6rem; }
+.lyrics { min-height: 65vh; font-size: 1.25rem; white-space: pre-wrap; text-align: center; line-height: 1.7; padding: 1.2rem; background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 22px; }
 
 /* admin tab */
 .adminpage { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.7rem; }
