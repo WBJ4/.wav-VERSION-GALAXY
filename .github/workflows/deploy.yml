@@ -32,7 +32,7 @@ jobs:
         continue-on-error: true
         run: |
           python3 -m venv /tmp/lyrics
-          /tmp/lyrics/bin/pip install faster-whisper
+          /tmp/lyrics/bin/pip install faster-whisper 'av<19'
           /tmp/lyrics/bin/python scripts/make-lyrics.py
       - name: Save new lyrics
         run: |
