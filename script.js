@@ -54,7 +54,24 @@ $('reverb').oninput = e => { wire(); wet.gain.value = +e.target.value; };
 // ---------- playback ----------
 let current = null; // {file, bubbles:[]}
 const nameOf = f => f.replace(/\.(wav|mp3|ogg)$/i, '');
-const urlOf = f => 'audio/' + encodeURIComponent(f);
+const cloudFiles = new Set(); // songs uploaded from the GY2 panel
+const cloudUrl = f => SB_URL + '/storage/v1/object/public/' + SB_BUCKET + '/' + encodeURIComponent(f);
+const urlOf = f => cloudFiles.has(f) ? cloudUrl(f) : 'audio/' + encodeURIComponent(f);
+const dlUrlOf = f => cloudFiles.has(f) ? cloudUrl(f) + '?download=' + encodeURIComponent(f) : urlOf(f);
+async function cloudSongs(existing) {
+  if (typeof SB_URL === 'undefined') return [];
+  try {
+    const res = await fetch(SB_URL + '/storage/v1/object/list/' + SB_BUCKET, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefix: '', limit: 200, offset: 0, sortBy: { column: 'created_at', order: 'desc' } })
+    });
+    if (!res.ok) return [];
+    return (await res.json())
+      .filter(o => /\.(wav|mp3|ogg)$/i.test(o.name) && !existing.some(m => m.name === o.name))
+      .map(o => { cloudFiles.add(o.name); return { name: o.name, date: o.created_at }; });
+  } catch (e) { return []; }
+}
 let queue = [];
 
 function setButtons(file, playing) {
@@ -117,6 +134,7 @@ $('search').oninput = () => {
   const q = $('search').value.trim().toLowerCase();
   gallery.querySelectorAll('.bubble').forEach(b => b.classList.toggle('hidden', !nameOf(b.dataset.file).toLowerCase().includes(q)));
   $('featured').classList.toggle('hidden', q !== '');
+  $('topplayed').classList.toggle('hidden', q !== '');
 };
 $('newsbtn').onclick = () => $('news').classList.toggle('hidden');
 $('newsclose').onclick = () => $('news').classList.add('hidden');
@@ -149,7 +167,7 @@ function openMenu(bubble, file) {
   if (sessionStorage.getItem('admin') === '1') {
     const dl = document.createElement('button'); dl.textContent = 'Download';
     dl.onclick = () => {
-      const a = document.createElement('a'); a.href = urlOf(file); a.download = file;
+      const a = document.createElement('a'); a.href = dlUrlOf(file); a.download = file;
       document.body.appendChild(a); a.click(); a.remove(); closeMenus();
     };
     m.appendChild(dl);
@@ -178,7 +196,23 @@ function showPlaylistChoices(m, file) {
 const playCounts = {}, countQueue = [];
 let countedSong = null;
 const playText = n => n + (n === 1 ? ' play' : ' plays');
+// the box with the three most played sounds
+function renderTop() {
+  const box = $('topplayed'); if (!box) return;
+  const best = allFiles.filter(f => playCounts[f] > 0).sort((a, b) => playCounts[b] - playCounts[a]).slice(0, 3);
+  box.innerHTML = '';
+  if (!best.length) return;
+  const label = document.createElement('h3'); label.className = 'gradtext'; label.textContent = 'Top played';
+  box.appendChild(label);
+  best.forEach((f, i) => {
+    const row = document.createElement('div'); row.className = 'songrow';
+    const text = document.createElement('span'); text.textContent = (i + 1) + '. ' + nameOf(f) + ' - ' + playText(playCounts[f]);
+    const b = document.createElement('button'); b.textContent = '\u25b6'; b.onclick = () => playFile(f, allFiles);
+    row.append(text, b); box.appendChild(row);
+  });
+}
 function paintPlays(file) {
+  renderTop();
   document.querySelectorAll('.plays').forEach(el => { if (el.dataset.plays === file) el.textContent = playText(playCounts[file]); });
 }
 // ask for counts slowly, the free counter service limits how fast we can ask
@@ -255,7 +289,7 @@ function openSong(file) {
   const row = document.createElement('div'); row.className = 'songactions';
   mk(row, '+ Add to playlist', e => { e.stopPropagation(); openMenu(card, file); showPlaylistChoices(card.querySelector('.menu'), file); });
   if (sessionStorage.getItem('admin') === '1') mk(row, '\u2193 Download', () => {
-    const a = document.createElement('a'); a.href = urlOf(file); a.download = file;
+    const a = document.createElement('a'); a.href = dlUrlOf(file); a.download = file;
     document.body.appendChild(a); a.click(); a.remove();
   });
   card.appendChild(row);
@@ -377,6 +411,64 @@ document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
 $('eqbtn').onclick = () => { if ($('ownerpanel')) $('ownerpanel').classList.add('hidden'); panel.classList.toggle('hidden'); };
 if ($('ownerbtn')) $('ownerbtn').onclick = () => { panel.classList.add('hidden'); hideCodes(); $('ownerpanel').classList.toggle('hidden'); };
 if ($('admintab')) $('admintab').addEventListener('click', () => panel.classList.add('hidden'));
+
+// ---------- owner page ----------
+if ($('ownertab')) {
+  $('ownertab').addEventListener('click', () => $('ownerpanel').classList.add('hidden'));
+  $('resetviews2').onclick = async () => { await $('resetviews').onclick(); $('resetviews2').textContent = $('resetviews').textContent; };
+  // leave the page if the owner panel gets locked
+  setInterval(() => {
+    if (sessionStorage.getItem('owner') !== '1' && !$('view-owner').classList.contains('hidden')) document.querySelector('[data-view="explore"]').click();
+  }, 500);
+}
+
+// ---------- GY2 upload panel ----------
+// the password is checked by Supabase, it is never saved in this code
+let gToken = null; // forgotten when the page closes
+const gSay = text => $('gmsg').textContent = text;
+function gShow() { $('glock').classList.toggle('hidden', !!gToken); $('gbox').classList.toggle('hidden', !gToken); }
+$('gy2btn').onclick = () => { panel.classList.add('hidden'); $('ownerpanel').classList.add('hidden'); $('gy2panel').classList.toggle('hidden'); };
+['eqbtn', 'ownerbtn'].forEach(id => $(id).addEventListener('click', () => $('gy2panel').classList.add('hidden')));
+$('glogin').onclick = async () => {
+  gSay('Checking...');
+  try {
+    const res = await fetch(SB_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('gemail').value.trim(), password: $('gpass').value })
+    });
+    $('gpass').value = '';
+    if (!res.ok) return gSay('Wrong email or password');
+    gToken = (await res.json()).access_token; gShow(); gSay('Unlocked');
+  } catch (e) { gSay('Could not connect'); }
+};
+$('gout').onclick = () => { gToken = null; gShow(); gSay('Locked'); };
+$('gupload').onclick = async () => {
+  const file = $('gfile').files[0];
+  if (!file) return gSay('Pick a file first');
+  const name = file.name.replace(/[^A-Za-z0-9 _.()-]/g, '').trim();
+  if (!/.\.(wav|mp3|ogg)$/i.test(name)) return gSay('Only wav, mp3 or ogg');
+  if (file.size > 50 * 1024 * 1024) return gSay('Too big, the limit is 50 MB');
+  if (allFiles.includes(name)) return gSay('A sound with that name is already here');
+  gSay('Uploading...'); $('gupload').disabled = true;
+  try {
+    const res = await fetch(SB_URL + '/storage/v1/object/' + SB_BUCKET + '/' + encodeURIComponent(name), {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + gToken, 'Content-Type': file.type || 'audio/wav' },
+      body: file
+    });
+    if (res.ok) {
+      cloudFiles.add(name); manifest.unshift({ name, date: new Date().toISOString() }); allFiles.unshift(name);
+      fill(gallery, allFiles, 'No sounds found yet.');
+      $('gfile').value = ''; gSay('Uploaded!');
+    } else {
+      const d = await res.json().catch(() => ({}));
+      gSay('Upload failed: ' + (d.message || res.status));
+      if (res.status === 401 || /exp|jwt/i.test(d.message || '')) { gToken = null; gShow(); }
+    }
+  } catch (e) { gSay('Upload failed, try again'); }
+  $('gupload').disabled = false;
+};
 
 // ---------- gear: theme picker ----------
 const gear = document.createElement('button');
@@ -514,7 +606,7 @@ function renderAdmin() {
   pick.add(new Option('No featured sound', ''));
   allFiles.forEach(f => {
     pick.add(new Option(nameOf(f), f));
-    const a = document.createElement('a'); a.href = urlOf(f); a.download = f; a.textContent = '\u2193 ' + nameOf(f);
+    const a = document.createElement('a'); a.href = dlUrlOf(f); a.download = f; a.textContent = '\u2193 ' + nameOf(f);
     list.appendChild(a);
   });
 }
@@ -546,6 +638,8 @@ enterBtn.addEventListener('click', async () => {
   try {
     const res = await fetch('manifest.json');
     manifest = (await res.json()).map(m => typeof m === 'string' ? { name: m, date: '' } : m); // works with either list style
+    manifest = manifest.concat(await cloudSongs(manifest));
+    manifest.sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
     allFiles = manifest.map(m => m.name);
     fill(gallery, allFiles, 'No sounds found yet.');
     showFeatured();
