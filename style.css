@@ -104,7 +104,7 @@ button:active { transform: scale(0.95); }
 .panelrow label { width: 70px; }
 .panelrow input { flex: 1; }
 #adminbox, #ownerbox { display: flex; flex-direction: column; gap: 0.8rem; }
-#resetviews, #resetviews:hover, #resetviews:active { flex: 1; text-align: left; padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; backdrop-filter: none; transform: none; color: var(--a); text-decoration: underline; }
+#resetviews, #resetviews:hover, #resetviews:active, #resetviews2, #resetviews2:hover, #resetviews2:active { flex: 1; text-align: left; padding: 0; background: none; border: none; border-radius: 0; box-shadow: none; backdrop-filter: none; transform: none; color: var(--a); text-decoration: underline; }
 
 /* floating gear and theme box */
 #gear { position: fixed; top: 16px; right: 18px; z-index: 12; width: 46px; height: 46px; padding: 0; font-size: 1.5rem; background: none; border: none; backdrop-filter: none; animation: spin 12s linear infinite; }
@@ -147,6 +147,19 @@ button:active { transform: scale(0.95); }
 .plays { font-size: 0.75rem; opacity: 0.7; }
 #news { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(320px, 88vw); background: #12162bf5; border: 1px solid #ffffff33; border-radius: 22px; padding: 1.2rem 1.4rem; text-align: center; }
 #news ul { list-style: none; padding: 0; line-height: 2; }
+
+/* top played */
+#topplayed { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.5rem; }
+#topplayed:not(:empty) { margin-bottom: 1.8rem; }
+#topplayed h3 { text-align: center; margin: 0; font-size: 1.3rem; }
+#topplayed .songrow { flex-wrap: nowrap; }
+#topplayed .songrow span { flex: 1; min-width: 0; }
+
+/* GY2 upload panel */
+#gy2panel { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 9; width: min(360px, 90vw); background: #12162bee; border: 1px solid #ffffff33; border-radius: 22px; padding: 1rem 1.2rem; backdrop-filter: blur(16px); display: flex; flex-direction: column; gap: 0.7rem; }
+#glock, #gbox { display: flex; flex-direction: column; gap: 0.7rem; }
+#gy2panel input { font: inherit; width: 100%; padding: 0.6rem 0.8rem; border-radius: 12px; border: 1px solid #ffffff33; background: #070b16; color: var(--text); }
+#gmsg { text-align: center; font-size: 0.85rem; opacity: 0.8; }
 
 /* admin tab */
 .adminpage { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.7rem; }
