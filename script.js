@@ -58,6 +58,19 @@ const cloudFiles = new Set(); // songs uploaded from the GY2 panel
 const cloudUrl = f => SB_URL + '/storage/v1/object/public/' + SB_BUCKET + '/' + encodeURIComponent(f);
 const urlOf = f => cloudFiles.has(f) ? cloudUrl(f) : 'audio/' + encodeURIComponent(f);
 const dlUrlOf = f => cloudFiles.has(f) ? cloudUrl(f) + '?download=' + encodeURIComponent(f) : urlOf(f);
+// the layout everyone sees is saved as a tiny marker file, like layout-classic-123.hidden
+let layoutNow = 'library', layoutMarks = [];
+function setLayout(name) {
+  layoutNow = name;
+  museum.classList.toggle('library', name === 'library');
+  const b = document.getElementById('glayout');
+  if (b) b.textContent = 'Layout: ' + (name === 'library' ? 'Library' : 'Classic');
+}
+function readLayout(names) {
+  const time = n => Number(n.match(/\d+/)[0]);
+  layoutMarks = names.filter(n => /^layout-(classic|library)-\d+\.hidden$/.test(n)).sort((a, b) => time(b) - time(a));
+  if (layoutMarks.length) setLayout(layoutMarks[0].split('-')[1]);
+}
 async function cloudSongs(existing) {
   if (typeof SB_URL === 'undefined') return existing;
   try {
@@ -69,6 +82,7 @@ async function cloudSongs(existing) {
     if (!res.ok) return existing;
     const list = await res.json();
     const names = new Set(list.map(o => o.name));
+    readLayout([...names]);
     // a "hidden" marker means that GitHub song was deleted from the site
     const kept = existing.filter(m => !names.has(soundId(m.name) + '.hidden'));
     return kept.concat(list
@@ -522,6 +536,10 @@ $('glogin').onclick = async () => {
     $('gpass').value = '';
     if (!res.ok) return gSay('Wrong email or password');
     gToken = (await res.json()).access_token; gShow(); gSay('Unlocked');
+    // GY2 gets everything the admin and owner have
+    sessionStorage.setItem('admin', '1'); sessionStorage.setItem('owner', '1');
+    sessionStorage.removeItem('adminRound');
+    showPanels(); checkLock();
   } catch (e) { gSay('Could not connect'); }
 };
 // Discord button
@@ -533,7 +551,30 @@ $('discordbtn').onclick = () => {
   setTimeout(() => { if (!window.open(DISCORD_INVITE, '_blank')) location.href = DISCORD_INVITE; }, 600);
 };
 
-$('gout').onclick = () => { gToken = null; gShow(); gSay('Locked'); };
+$('gout').onclick = () => {
+  gToken = null; gShow(); gSay('Locked');
+  ['admin', 'owner', 'adminRound'].forEach(k => sessionStorage.removeItem(k));
+  showPanels();
+};
+$('glayout').onclick = async () => {
+  const next = layoutNow === 'library' ? 'classic' : 'library';
+  const name = 'layout-' + next + '-' + Date.now() + '.hidden';
+  const auth = { apikey: SB_KEY, Authorization: 'Bearer ' + gToken };
+  const base = SB_URL + '/storage/v1/object/' + SB_BUCKET + '/';
+  gSay('Switching...'); $('glayout').disabled = true;
+  try {
+    const res = await fetch(base + name, { method: 'POST', headers: { ...auth, 'Content-Type': 'audio/wav' }, body: new Blob([next]) });
+    if (res.ok) {
+      const old = layoutMarks; layoutMarks = [name]; setLayout(next); gSay('Switched for everyone');
+      old.forEach(n => fetch(base + n, { method: 'DELETE', headers: auth }).catch(() => {}));
+    } else {
+      const d = await res.json().catch(() => ({}));
+      gSay('Switch failed: ' + (d.message || res.status));
+      if (res.status === 401 || /exp|jwt/i.test(d.message || '')) { gToken = null; gShow(); }
+    }
+  } catch (e) { gSay('Switch failed, try again'); }
+  $('glayout').disabled = false;
+};
 $('gupload').onclick = async () => {
   const file = $('gfile').files[0];
   if (!file) return gSay('Pick a file first');
