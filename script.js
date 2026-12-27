@@ -118,9 +118,9 @@ function openMenu(bubble, file) {
   const addBtn = document.createElement('button'); addBtn.textContent = 'Add to playlist';
   addBtn.onclick = () => showPlaylistChoices(m, file);
   const lyricBtn = document.createElement('button'); lyricBtn.textContent = 'View lyrics';
-  lyricBtn.onclick = () => openSong(file, true);
+  lyricBtn.onclick = () => openLyrics(file);
   const pageBtn = document.createElement('button'); pageBtn.textContent = 'View song page';
-  pageBtn.onclick = () => openSong(file, false);
+  pageBtn.onclick = () => openSong(file);
   m.append(likeBtn, addBtn, lyricBtn, pageBtn);
   // download only shows while the admin panel is unlocked
   if (sessionStorage.getItem('admin') === '1') {
@@ -179,13 +179,31 @@ function showView(id) {
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
   $(id).classList.remove('hidden');
 }
-function openSong(file, toLyrics) {
+function startPage() {
   closeMenus();
   const shown = document.querySelector('.view:not(.hidden)');
   if (shown && shown.id !== 'view-song') backView = shown.id;
   const page = $('songpage'); page.innerHTML = '';
   const mk = (box, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; box.appendChild(b); return b; };
   mk(page, '\u2190 Back', () => { showView(backView); if (backView === 'view-liked') renderLiked(); });
+  return page;
+}
+// the lyrics page is only the words
+function openLyrics(file) {
+  const page = startPage();
+  const title = document.createElement('h3'); title.className = 'gradtext'; title.textContent = nameOf(file);
+  const lyrics = document.createElement('div'); lyrics.className = 'lyrics'; lyrics.textContent = 'Loading lyrics...';
+  page.append(title, lyrics);
+  showView('view-song');
+  window.scrollTo(0, 0);
+  fetch(urlOf(nameOf(file) + '.txt'), { cache: 'no-store' })
+    .then(r => r.ok ? r.text() : '')
+    .catch(() => '')
+    .then(text => { lyrics.textContent = text.trim() || 'No lyrics yet.'; });
+}
+function openSong(file) {
+  const page = startPage();
+  const mk = (box, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; box.appendChild(b); return b; };
   const card = makeBubble(file, allFiles); card.classList.add('songcard');
   const row = document.createElement('div'); row.className = 'songactions';
   mk(row, '+ Add to playlist', e => { e.stopPropagation(); openMenu(card, file); showPlaylistChoices(card.querySelector('.menu'), file); });
@@ -194,18 +212,10 @@ function openSong(file, toLyrics) {
     document.body.appendChild(a); a.click(); a.remove();
   });
   card.appendChild(row);
-  const lyrics = document.createElement('div'); lyrics.className = 'lyrics'; lyrics.textContent = 'Loading lyrics...';
-  page.append(card, lyrics);
+  page.appendChild(card);
   showView('view-song');
   if (current) setButtons(current, !player.paused);
   window.scrollTo(0, 0);
-  fetch(urlOf(nameOf(file) + '.txt'), { cache: 'no-store' })
-    .then(r => r.ok ? r.text() : '')
-    .catch(() => '')
-    .then(text => {
-      lyrics.textContent = text.trim() || 'No lyrics yet.';
-      if (toLyrics) lyrics.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
 }
 
 // ---------- playlists ----------
