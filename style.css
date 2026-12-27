@@ -139,6 +139,15 @@ button:active { transform: scale(0.95); }
 #songpage h3 { text-align: center; margin: 0; font-size: 1.6rem; }
 .lyrics { min-height: 65vh; font-size: 1.25rem; white-space: pre-wrap; text-align: center; line-height: 1.7; padding: 1.2rem; background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 22px; }
 
+/* mini player, play counts, what's new */
+#mini { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 8; width: min(420px, 94vw); display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.6rem 0.4rem 1rem; background: #12162bee; border: 1px solid #ffffff33; border-radius: 999px; backdrop-filter: blur(16px); }
+#mininame { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.85rem; font-weight: 700; }
+#mini button { padding: 0.4rem 0.8rem; }
+#museum { padding-bottom: 90px; }
+.plays { font-size: 0.75rem; opacity: 0.7; }
+#news { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 20; width: min(320px, 88vw); background: #12162bf5; border: 1px solid #ffffff33; border-radius: 22px; padding: 1.2rem 1.4rem; text-align: center; }
+#news ul { list-style: none; padding: 0; line-height: 2; }
+
 /* admin tab */
 .adminpage { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.7rem; }
 .adminpage h3 { margin: 0.8rem 0 0; }
@@ -148,7 +157,7 @@ button:active { transform: scale(0.95); }
 
 /* phones */
 @media (max-width: 600px) {
-  body { padding-bottom: 110px; }
+  body { padding-bottom: 160px; }
   #intro { padding: 0 1rem; }
   #intro h1 { font-size: 2.2rem; }
   #museum { padding: 4.5rem 0.7rem 1rem; }
