@@ -212,15 +212,6 @@ function openMenu(bubble, file) {
     };
     m.appendChild(dl);
   }
-  // delete and lock only show while GY2 is unlocked
-  if (gToken) {
-    const del = document.createElement('button'); del.textContent = 'Delete';
-    del.onclick = () => { closeMenus(); deleteSound(file); };
-    m.appendChild(del);
-    const lockBtn = document.createElement('button'); lockBtn.textContent = 'Lock';
-    lockBtn.onclick = () => { gToken = null; gShow(); gSay('Locked'); closeMenus(); };
-    m.appendChild(lockBtn);
-  }
   bubble.appendChild(m);
 }
 function showPlaylistChoices(m, file) {
@@ -491,33 +482,7 @@ $('glogin').onclick = async () => {
     gToken = (await res.json()).access_token; gShow(); gSay('Unlocked');
   } catch (e) { gSay('Could not connect'); }
 };
-// used by the three dots menu while GY2 is unlocked
-async function deleteSound(name) {
-  if (!confirm('Delete ' + nameOf(name) + ' from the site?')) return;
-  try {
-    // uploads get erased, GitHub songs get a marker that hides them for everyone
-    const up = cloudFiles.has(name);
-    const target = up ? name : soundId(name) + '.hidden';
-    const res = await fetch(SB_URL + '/storage/v1/object/' + SB_BUCKET + '/' + encodeURIComponent(target), {
-      method: up ? 'DELETE' : 'POST',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + gToken, 'Content-Type': 'text/plain' },
-      body: up ? undefined : 'hidden'
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      if (res.status === 401 || /exp|jwt/i.test(d.message || '')) { gToken = null; gShow(); }
-      return alert('Delete failed: ' + (d.message || res.status));
-    }
-    if (current === name) { player.pause(); current = null; $('mini').classList.add('hidden'); }
-    cloudFiles.delete(name);
-    manifest = manifest.filter(m => m.name !== name);
-    const i = allFiles.indexOf(name); if (i > -1) allFiles.splice(i, 1);
-    fill(gallery, allFiles, 'No sounds found yet.');
-    liked = liked.filter(f => f !== name); save('liked', liked);
-    playlists.forEach(p => { p.songs = p.songs.filter(f => f !== name); }); save('playlists', playlists);
-    renderLiked(); renderPlaylists(); renderTop(); showFeatured();
-  } catch (e) { alert('Delete failed, try again'); }
-}
+$('gout').onclick = () => { gToken = null; gShow(); gSay('Locked'); };
 $('gupload').onclick = async () => {
   const file = $('gfile').files[0];
   if (!file) return gSay('Pick a file first');
