@@ -24,6 +24,7 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_WEBHOOK_TOP: ${{ secrets.DISCORD_WEBHOOK_TOP }}
+          DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
       - name: Remember what was posted
         if: always()
         run: |
