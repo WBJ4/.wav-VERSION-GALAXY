@@ -98,6 +98,29 @@ player.addEventListener('timeupdate', () => {
   document.querySelectorAll('.bubble.playing .bar span').forEach(s => s.style.width = (player.currentTime / player.duration * 100) + '%');
 });
 
+// ---------- mini player ----------
+function updateMini() {
+  if (!current) return;
+  $('mini').classList.remove('hidden');
+  $('mininame').textContent = nameOf(current);
+  $('miniplay').textContent = player.paused ? '\u25b6' : '\u275a\u275a';
+}
+const syncPlayer = () => { if (current) setButtons(current, !player.paused); updateMini(); };
+player.addEventListener('play', syncPlayer);
+player.addEventListener('pause', syncPlayer);
+$('miniplay').onclick = () => { if (player.paused) { if (ctx) ctx.resume(); player.play().catch(() => {}); } else player.pause(); };
+$('miniprev').onclick = () => prev();
+$('mininext').onclick = () => next();
+
+// ---------- search and what's new ----------
+$('search').oninput = () => {
+  const q = $('search').value.trim().toLowerCase();
+  gallery.querySelectorAll('.bubble').forEach(b => b.classList.toggle('hidden', !nameOf(b.dataset.file).toLowerCase().includes(q)));
+  $('featured').classList.toggle('hidden', q !== '');
+};
+$('newsbtn').onclick = () => $('news').classList.toggle('hidden');
+$('newsclose').onclick = () => $('news').classList.add('hidden');
+
 // ---------- little menu on each bubble ----------
 function closeMenus() { document.querySelectorAll('.menu').forEach(m => { m.parentElement.style.zIndex = ''; m.remove(); }); }
 document.addEventListener('click', e => { if (!e.target.closest('.menu') && !e.target.closest('.dots')) closeMenus(); });
@@ -151,12 +174,36 @@ function showPlaylistChoices(m, file) {
   m.append(input, newBtn);
 }
 
+// ---------- play counts ----------
+const playCounts = {}, countQueue = [];
+let countedSong = null;
+const playText = n => n + (n === 1 ? ' play' : ' plays');
+function paintPlays(file) {
+  document.querySelectorAll('.plays').forEach(el => { if (el.dataset.plays === file) el.textContent = playText(playCounts[file]); });
+}
+// ask for counts slowly, the free counter service limits how fast we can ask
+setInterval(async () => {
+  const file = countQueue.shift(); if (!file) return;
+  try { playCounts[file] = await countCall('get', 'plays-' + soundId(file)); paintPlays(file); } catch (e) {}
+}, 500);
+player.addEventListener('playing', async () => {
+  const file = current;
+  if (countedSong === file) return;
+  countedSong = file;
+  try { playCounts[file] = await countCall('hit', 'plays-' + soundId(file)); paintPlays(file); } catch (e) {}
+});
+player.addEventListener('ended', () => { countedSong = null; });
+
 // ---------- bubbles ----------
 function makeBubble(file, list) {
   const bubble = document.createElement('div');
   bubble.className = 'bubble'; bubble.dataset.file = file;
   bubble.innerHTML = '<button class="dots">\u22ef</button><button class="play">\u25b6</button><div class="name gradtext"></div><div class="bar"><span></span></div>';
   bubble.querySelector('.name').textContent = nameOf(file);
+  const plays = document.createElement('div'); plays.className = 'plays'; plays.dataset.plays = file;
+  if (file in playCounts) plays.textContent = playText(playCounts[file]);
+  else if (!countQueue.includes(file)) countQueue.push(file);
+  bubble.insertBefore(plays, bubble.querySelector('.bar'));
   const info = manifest.find(m => m.name === file);
   if (info && info.date) { const tag = document.createElement('span'); tag.className = 'num'; tag.textContent = new Date(info.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); bubble.appendChild(tag); }
   bubble.querySelector('.play').onclick = () => { playSfx('click'); playFile(file, list); };
