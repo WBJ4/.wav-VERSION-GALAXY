@@ -327,6 +327,33 @@ function startPage() {
   mk(page, '\u2190 Back', () => { showView(backView); if (backView === 'view-liked') renderLiked(); });
   return page;
 }
+// timed lines look like [0:12.50] words, and light up while the song plays
+let liveLyrics = null;
+function showLyrics(box, file, text) {
+  const timed = [...text.matchAll(/^\[(\d+):(\d+(?:\.\d+)?)\][ \t]*(.*)$/gm)].map(m => ({ t: m[1] * 60 + Number(m[2]), words: m[3] }));
+  if (!timed.length) { box.textContent = text || 'No lyrics yet.'; return; }
+  box.textContent = ''; box.classList.add('synced');
+  timed.forEach(line => {
+    const row = document.createElement('div'); row.className = 'lline'; row.textContent = line.words;
+    row.onclick = () => { if (current === file) player.currentTime = line.t; };
+    box.appendChild(row); line.row = row;
+  });
+  liveLyrics = { box, file, timed, at: -1 };
+  followLyrics();
+}
+function followLyrics() {
+  const l = liveLyrics;
+  if (!l || !l.box.isConnected || current !== l.file) return;
+  let at = -1;
+  l.timed.forEach((line, i) => { if (line.t <= player.currentTime + 0.2) at = i; });
+  if (at === l.at) return;
+  if (l.timed[l.at]) l.timed[l.at].row.classList.remove('now');
+  l.at = at;
+  if (at < 0) return;
+  l.timed[at].row.classList.add('now');
+  l.timed[at].row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+player.addEventListener('timeupdate', followLyrics);
 // the lyrics page is only the words
 function openLyrics(file) {
   const page = startPage();
@@ -338,7 +365,13 @@ function openLyrics(file) {
   fetch(urlOf(nameOf(file) + '.txt'), { cache: 'no-store' })
     .then(r => r.ok ? r.text() : '')
     .catch(() => '')
-    .then(text => { lyrics.textContent = text.trim() || 'No lyrics yet.'; });
+    .then(text => showLyrics(lyrics, file, text.trim()));
+  const playBtn = document.createElement('button'); playBtn.textContent = '\u25b6 Play / Pause';
+  playBtn.onclick = () => playFile(file, allFiles);
+  page.insertBefore(playBtn, lyrics);
+  const note = document.createElement('p'); note.textContent = 'Some words may be incorrect.';
+  note.style.cssText = 'opacity:.6;font-size:13px';
+  page.insertBefore(note, lyrics);
 }
 function openSong(file) {
   const page = startPage();
