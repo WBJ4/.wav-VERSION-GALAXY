@@ -94,6 +94,9 @@ button:active { transform: scale(0.95); }
 }
 .dockbtn { padding: 0.55rem 1.1rem; }
 .dockbtn.active { border-color: var(--a); box-shadow: 0 0 14px #7ab0ff66; }
+#dock .dockbtn { background: #0d1222e6; border: 1px solid #ffffff24; border-radius: 10px; font-weight: 600; letter-spacing: 0.06em; box-shadow: 0 2px 8px #00000066; }
+#dock .dockbtn:hover { transform: none; background: #1b2340; }
+#dock .dockbtn.active { background: #eef4ff; border-color: #eef4ff; color: #0b1020; }
 
 #panel, #ownerpanel {
   position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 9; width: min(360px, 90vw);
@@ -157,6 +160,31 @@ button:active { transform: scale(0.95); }
 #topplayed h3 { text-align: center; margin: 0; font-size: 1.3rem; }
 #topplayed .songrow { flex-wrap: nowrap; }
 #topplayed .songrow span { flex: 1; min-width: 0; }
+
+/* featured with top played beside it */
+/* classic layout: search first, library rules off */
+#view-explore { display: flex; flex-direction: column; }
+#view-explore .toolbar { order: -1; }
+#museum:not(.library) .libtitle { display: none; }
+#museum.library #view-explore .toolbar { order: 0; }
+@media (max-width: 600px) { #museum.library #hero { grid-template-columns: minmax(0, 1fr) !important; } }
+#museum.library #hero { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; max-width: 860px; margin: 0 auto; }
+#museum.library #hero > :empty { display: none; }
+#museum.library #featured, #museum.library #topplayed { width: 100%; max-width: none; margin: 0; }
+#museum.library #topplayed { padding: 1rem; background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 22px; }
+
+/* the library list */
+.libtitle { max-width: 860px; margin: 0 auto 0.6rem; font-size: 1.3rem; }
+#museum.library #gallery, #museum.library #liked { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; max-width: 860px; margin: 0 auto; }
+@media (max-width: 600px) { #museum.library #gallery, #museum.library #liked { grid-template-columns: minmax(0, 1fr); } }
+.library #gallery .bubble, .library #liked .bubble { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "play name date dots" "play plays date dots" "bar bar bar bar"; align-items: center; column-gap: 0.8rem; row-gap: 0.15rem; padding: 0.6rem 0.8rem; border-radius: 16px; }
+.library #gallery .bubble:hover, .library #liked .bubble:hover { transform: none; }
+.library #gallery .play, .library #liked .play { grid-area: play; width: 44px; height: 44px; font-size: 1rem; }
+.library #gallery .name, .library #liked .name { grid-area: name; text-align: left; font-size: 0.95rem; }
+.library #gallery .plays, .library #liked .plays { grid-area: plays; text-align: left; }
+.library #gallery .num, .library #liked .num { grid-area: date; position: static; font-size: 0.7rem; }
+.library #gallery .dots, .library #liked .dots { grid-area: dots; position: static; }
+.library #gallery .bar, .library #liked .bar { grid-area: bar; height: 3px; }
 
 /* GY2 upload panel */
 #gy2panel { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 9; width: min(360px, 90vw); background: #12162bee; border: 1px solid #ffffff33; border-radius: 22px; padding: 1rem 1.2rem; backdrop-filter: blur(16px); display: flex; flex-direction: column; gap: 0.7rem; }
