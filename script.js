@@ -542,6 +542,16 @@ $('glogin').onclick = async () => {
     showPanels(); checkLock();
   } catch (e) { gSay('Could not connect'); }
 };
+// tapping outside a sidebar swipes it closed
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('#panel, #ownerpanel, #gy2panel, #dock, #gear, #themebox, #mini')) return;
+  ['panel', 'ownerpanel', 'gy2panel'].forEach(id => {
+    const side = $(id);
+    if (!side || side.classList.contains('hidden')) return;
+    side.classList.add('closing');
+    setTimeout(() => { side.classList.add('hidden'); side.classList.remove('closing'); }, 220);
+  });
+}, true);
 // Discord button
 const DISCORD_INVITE = 'https://discord.gg/57cYjN3rnY';
 $('discordbtn').onclick = () => {
