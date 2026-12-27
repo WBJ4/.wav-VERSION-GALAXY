@@ -80,17 +80,27 @@ async function announce(state) {
   const found = page.match(/What's new in (V\s*[\d.]+)<\/h3>\s*<ul>([\s\S]*?)<\/ul>/);
   if (!found) return console.log('news: could not find the list on the site');
   const version = found[1];
-  if (state.news && state.news.key === version) return console.log('news: no change');
+  const old = state.news || {};
+  if (old.key === version && old.style === 'embed') return console.log('news: no change');
   const items = [...found[2].matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m => '- ' + clean(m[1]));
-  const text = '# GY2 audios ' + version + ' is out!\nGo to the __[link](<' + SITE + '>)__\n## What\'s new\n' + items.join('\n');
+  // the embed: a box with a colored bar on the side
+  const embed = {
+    title: 'GY2 audios ' + version + ' is out!',
+    url: SITE,
+    color: 0x9b6bff, // the bar color
+    description: 'Go to the __[link](' + SITE + ')__\n\n**What\'s new**\n' + items.join('\n'),
+    image: { url: SITE + '1000009416.png' } // the banner picture, uploaded to GitHub
+  };
   const r = await fetch(hook + '?wait=true', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content: text, allowed_mentions: { parse: [] } })
+    body: JSON.stringify({ embeds: [embed], allowed_mentions: { parse: [] } })
   });
   if (!r.ok) throw new Error('Discord would not take the announcement: ' + r.status + ' ' + await r.text());
-  state.news = { key: version, id: (await r.json()).id };
+  state.news = { key: version, id: (await r.json()).id, style: 'embed' };
   fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
+  // a plain post of this same version gets replaced by the embed
+  if (old.id && old.key === version) await fetch(hook + '/messages/' + old.id, { method: 'DELETE' });
   console.log('news: posted ' + version);
 }
 
