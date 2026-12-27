@@ -159,6 +159,7 @@ button:active { transform: scale(0.95); }
 #gy2panel { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); z-index: 9; width: min(360px, 90vw); background: #12162bee; border: 1px solid #ffffff33; border-radius: 22px; padding: 1rem 1.2rem; backdrop-filter: blur(16px); display: flex; flex-direction: column; gap: 0.7rem; }
 #glock, #gbox { display: flex; flex-direction: column; gap: 0.7rem; }
 #gy2panel input { font: inherit; width: 100%; padding: 0.6rem 0.8rem; border-radius: 12px; border: 1px solid #ffffff33; background: #070b16; color: var(--text); }
+#gpick { font: inherit; width: 100%; padding: 0.6rem; border-radius: 12px; background: #070b16; color: var(--text); border: 1px solid #ffffff33; }
 #gmsg { text-align: center; font-size: 0.85rem; opacity: 0.8; }
 
 /* admin tab */
