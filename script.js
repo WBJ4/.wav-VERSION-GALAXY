@@ -150,8 +150,11 @@ $('miniplay').onclick = () => { if (player.paused) { if (ctx) ctx.resume(); play
 player.addEventListener('timeupdate', () => {
   if (player.duration) $('mini').style.setProperty('--p', (player.currentTime / player.duration * 100) + '%');
 });
-$('miniprev').onclick = () => prev();
-$('mininext').onclick = () => next();
+// skip 10 seconds back or forward
+$('miniprev').textContent = '-10';
+$('mininext').textContent = '+10';
+$('miniprev').onclick = () => { player.currentTime = Math.max(0, player.currentTime - 10); };
+$('mininext').onclick = () => { player.currentTime += 10; };
 
 // drag the bubble around, leaving a slime trail
 let drag = null, lastSlime = 0;
@@ -303,6 +306,15 @@ function makeBubble(file, list) {
   bubble.querySelector('.play').onclick = () => { playSfx('click'); playFile(file, list); };
   bubble.querySelector('.dots').onclick = e => { e.stopPropagation(); playSfx('click'); openMenu(bubble, file); };
   bubble.addEventListener('mouseenter', () => playSfx('hover'));
+  // tap the progress line to jump to that part
+  bubble.querySelector('.bar').onclick = e => {
+    e.stopPropagation();
+    const box = e.currentTarget.getBoundingClientRect();
+    const at = Math.min(0.99, Math.max(0, (e.clientX - box.left) / box.width));
+    if (current !== file || player.paused) playFile(file, list);
+    const go = () => { if (current === file) player.currentTime = at * player.duration; };
+    if (isFinite(player.duration)) go(); else player.addEventListener('loadedmetadata', go, { once: true });
+  };
   return bubble;
 }
 function fill(box, files, emptyText) {
@@ -337,7 +349,8 @@ function showLyrics(box, file, text) {
   box.textContent = ''; box.classList.add('synced');
   timed.forEach(line => {
     const row = document.createElement('div'); row.className = 'lline'; row.textContent = line.words;
-    row.onclick = () => { if (current === file) player.currentTime = line.t; };
+    row.style.cursor = 'pointer';
+    row.onclick = () => { if (current !== file || player.paused) playFile(file, allFiles); player.currentTime = line.t; };
     box.appendChild(row); line.row = row;
   });
   liveLyrics = { box, file, timed, at: -1 };
@@ -371,6 +384,13 @@ function openLyrics(file) {
   const playBtn = document.createElement('button'); playBtn.textContent = '\u25b6 Play / Pause';
   playBtn.onclick = () => playFile(file, allFiles);
   page.insertBefore(playBtn, lyrics);
+  const skip = (label, secs) => {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => { if (current !== file) playFile(file, allFiles); else player.currentTime = Math.max(0, player.currentTime + secs); };
+    return b;
+  };
+  page.insertBefore(skip('\u23ea 10s', -10), playBtn);
+  page.insertBefore(skip('10s \u23e9', 10), lyrics);
   const note = document.createElement('p'); note.textContent = 'Some words may be incorrect.';
   note.style.cssText = 'opacity:.6;font-size:13px';
   page.insertBefore(note, lyrics);
