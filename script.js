@@ -45,6 +45,7 @@ function wire() {
   convolver = ctx.createConvolver(); convolver.buffer = makeImpulse(ctx);
   src.connect(bassNode); bassNode.connect(dry); bassNode.connect(convolver); convolver.connect(wet);
   dry.connect(gain); wet.connect(gain); gain.connect(ctx.destination);
+  player.volume = 1; // the engine handles volume from here
   gain.gain.value = +$('vol').value; bassNode.gain.value = +$('bass').value; wet.gain.value = +$('reverb').value;
 }
 $('vol').oninput = e => { player.volume = 1; if (gain) gain.gain.value = +e.target.value; else player.volume = +e.target.value; };
@@ -102,7 +103,8 @@ function setButtons(file, playing) {
 }
 function playFile(file, list) {
   if (list) queue = list;
-  wire(); if (ctx.state === 'suspended') ctx.resume();
+  // play the file as it is; the effects engine only starts if Bass or Reverb is used
+  if (ctx && ctx.state === 'suspended') ctx.resume();
   if (current === file && !player.paused) { player.pause(); setButtons(file, false); return; }
   if (current !== file) { player.src = urlOf(file); current = file; }
   player.play().catch(() => {});
