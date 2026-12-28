@@ -1,0 +1,134 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the app
+        run: |
+          mkdir -p app/res/mipmap obj
+          cat > app/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.wbj4.gy2audios">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <application android:label="GY2 audios" ICON>
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          if file 1000008826.png | grep -q 'PNG image'; then
+            cp 1000008826.png app/res/mipmap/icon.png
+            sed -i 's|ICON|android:icon="@mipmap/icon"|' app/AndroidManifest.xml
+          else
+            sed -i 's| ICON||' app/AndroidManifest.xml
+          fi
+          cat > app/MainActivity.java <<'EOF'
+          package io.github.wbj4.gy2audios;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+              private ValueCallback<Uri[]> picker;
+
+              @Override
+              protected void onCreate(Bundle saved) {
+                  super.onCreate(saved);
+                  web = new WebView(this);
+                  setContentView(web);
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          if ("wbj4.github.io".equals(r.getUrl().getHost())) return false;
+                          open(r.getUrl());
+                          return true;
+                      }
+                  });
+                  web.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (picker != null) picker.onReceiveValue(null);
+                          picker = cb;
+                          try {
+                              startActivityForResult(p.createIntent(), 1);
+                          } catch (Exception e) {
+                              picker = null;
+                              return false;
+                          }
+                          return true;
+                      }
+                  });
+                  web.setDownloadListener((url, agent, disposition, type, size) -> open(Uri.parse(url)));
+                  web.loadUrl("https://wbj4.github.io/GY2-Audio-s/");
+              }
+
+              private void open(Uri uri) {
+                  try {
+                      startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                  } catch (Exception e) {
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int code, int result, Intent data) {
+                  if (code != 1 || picker == null) return;
+                  picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+                  picker = null;
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          EOF
+      - name: Build and sign
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          JAR=$(ls -d $ANDROID_HOME/platforms/android-*/android.jar | sort -V | tail -1)
+          $BT/aapt2 compile --dir app/res -o res.zip
+          $BT/aapt2 link -o base.apk -I $JAR --manifest app/AndroidManifest.xml res.zip \
+            --min-sdk-version 29 --target-sdk-version 32 --version-code $GITHUB_RUN_NUMBER --version-name 1.0
+          javac -source 8 -target 8 -classpath $JAR -d obj app/MainActivity.java
+          $BT/d8 --lib $JAR --min-api 29 --output . $(find obj -name '*.class')
+          zip -j base.apk classes.dex
+          $BT/zipalign -f 4 base.apk aligned.apk
+          keytool -genkeypair -keystore key.jks -storepass android -keypass android -alias app \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GY2"
+          $BT/apksigner sign --ks key.jks --ks-pass pass:android --out GY2-audios.apk aligned.apk
+      - name: Put the APK on the releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk || gh release create apk --title "GY2 audios app" --notes "Download the APK below."
+          gh release upload apk GY2-audios.apk --clobber
