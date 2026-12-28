@@ -147,7 +147,10 @@ button:active { transform: scale(0.95); }
 
 /* mini player, play counts, what's new */
 #mini { position: fixed; right: 12px; bottom: 180px; z-index: 9; width: 116px; height: 116px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.6rem; border-radius: 50%; border: 3px solid transparent; background: linear-gradient(#10131f, #10131f) padding-box, conic-gradient(#9fd4ff, #ffb3e6 var(--p, 0%), #ffffff24 var(--p, 0%)) border-box; box-shadow: 0 10px 30px #000000aa; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-#miniprev, #mininext { display: none; }
+#mini { width: 140px; height: 140px; flex-direction: row; flex-wrap: wrap; align-content: center; gap: 0.3rem; padding: 0.3rem; }
+#mininame { flex-basis: 100%; }
+#mini #miniprev, #mini #mininext { width: 30px; height: 30px; font-size: 0.65rem; font-weight: 700; }
+.bubble .bar, .library #gallery .bar, .library #liked .bar { cursor: pointer; box-sizing: content-box; border-top: 8px solid transparent; border-bottom: 8px solid transparent; background-clip: padding-box; margin-top: -8px; margin-bottom: -8px; position: relative; z-index: 1; }
 .slime { position: fixed; z-index: 8; border-radius: 50%; pointer-events: none; background: linear-gradient(135deg, #9fd4ff, #ffb3e6); opacity: 0.45; animation: slime 0.7s ease-out forwards; }
 @keyframes slime { to { transform: scale(0.15); opacity: 0; } }
 #mininame { max-width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; opacity: 0.8; text-align: center; }
