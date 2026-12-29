@@ -15,7 +15,7 @@
   <div class="gy2">GY2</div>
 
   <div id="intro">
-    <h1>GY2 audios (V 7.0)</h1>
+    <h1>GY2 audios (V 8.0)</h1>
     <button id="enter">Enter</button>
   </div>
 
@@ -115,8 +115,6 @@
     </div>
     <div id="ownerbox" class="hidden">
       <div class="panelrow"><label>Views</label><button id="resetviews">Reset to zero</button></div>
-      <div class="panelrow"><label>Admin</label><button id="showadmin" class="spoiler">Tap to show</button></div>
-      <div class="panelrow"><label>Owner</label><button id="showowner" class="spoiler">Tap to show</button></div>
       <button id="ownertab" data-view="owner" class="pill">Owner rules</button>
     </div>
   </aside>
@@ -129,13 +127,13 @@
   </div>
 
   <div id="news" class="hidden">
-    <h3>What's new in V 7.0</h3>
+    <h3>What's new in V 8.0</h3>
     <ul>
-      <li>Tap any lyric line to jump to that part</li>
-      <li>Tap the progress line to jump around</li>
-      <li>10 second skip buttons</li>
-      <li>Fixed crackly sound</li>
-      <li>Claude added to the credits</li>
+      <li>Better security</li>
+      <li>Loop an audio forever or once</li>
+      <li>Shuffle plays everything before repeating</li>
+      <li>Better autoplay while you play games</li>
+      <li>Welcome voice on every device</li>
     </ul>
     <button id="newsclose">Close</button>
   </div>
@@ -150,6 +148,12 @@
       <input id="gfile" type="file" accept=".wav,.mp3,.ogg,audio/*">
       <button id="gupload">Upload</button>
       <button id="glayout">Layout: Library</button>
+      <div class="panelrow"><label>Admin</label><button id="showadmin" class="spoiler">Tap to show</button></div>
+      <input id="newadmin" type="password" placeholder="New admin code">
+      <button id="saveadmin">Save admin code</button>
+      <div class="panelrow"><label>Owner</label><button id="showowner" class="spoiler">Tap to show</button></div>
+      <input id="newowner" type="password" placeholder="New owner code">
+      <button id="saveowner">Save owner code</button>
       <button id="gout">Lock</button>
       <div id="glist"></div>
       </div>
