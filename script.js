@@ -106,7 +106,7 @@ function playFile(file, list) {
   // play the file as it is; the effects engine only starts if Bass or Reverb is used
   if (ctx && ctx.state === 'suspended') ctx.resume();
   if (current === file && !player.paused) { player.pause(); setButtons(file, false); return; }
-  if (current !== file) { player.src = urlOf(file); current = file; }
+  if (current !== file) { player.src = sourceFor(file); current = file; loopedOnce = false; }
   player.play().catch(() => {});
   setButtons(file, true);
   if ('mediaSession' in navigator) {
@@ -117,19 +117,57 @@ function playFile(file, list) {
     navigator.mediaSession.setActionHandler('previoustrack', () => prev());
   }
 }
+// loop: 'off', 'forever' or 'once' (play it one more time, then move on)
+let loopMode = 'off', loopedOnce = false;
+// shuffle plays every audio once before any repeat, and remembers where it was
+let played = [], trail = [], upNext = null, blobNow = null;
+function choose(list) {
+  if (!shuffleOn) return list[(list.indexOf(current) + 1) % list.length];
+  let left = list.filter(f => f !== current && !played.includes(f));
+  if (!left.length) { played = played.filter(f => !list.includes(f)); left = list.filter(f => f !== current); }
+  return left.length ? left[Math.floor(Math.random() * left.length)] : current;
+}
+// download the next audio early, so it can start even while you are in a game
+function prepare() {
+  const list = queue.length ? queue : allFiles;
+  if (!autoplayOn || !current || !list.length) return;
+  if (upNext && upNext.list === list && upNext.from === current) return;
+  if (upNext && upNext.url && upNext.url !== blobNow) URL.revokeObjectURL(upNext.url);
+  const item = upNext = { list, from: current, file: choose(list), url: null };
+  if (item.file === current) return;
+  fetch(urlOf(item.file)).then(r => r.ok ? r.blob() : null)
+    .then(b => { if (b && upNext === item) item.url = URL.createObjectURL(b); })
+    .catch(() => {});
+}
+function sourceFor(file) {
+  const ready = upNext && upNext.file === file && upNext.url;
+  if (blobNow && blobNow !== ready) URL.revokeObjectURL(blobNow);
+  blobNow = ready || null;
+  return ready || urlOf(file);
+}
+player.addEventListener('playing', () => {
+  if (!played.includes(current)) { played.push(current); save('played', played); }
+  prepare();
+});
 function next() {
   const list = queue.length ? queue : allFiles;
   if (!list.length) return;
-  let i = list.indexOf(current);
-  const f = shuffleOn ? list[Math.floor(Math.random() * list.length)] : list[(i + 1) % list.length];
+  const f = upNext && upNext.list === list && upNext.from === current ? upNext.file : choose(list);
+  if (current) trail.push(current);
   playFile(f, list);
 }
 function prev() {
   const list = queue.length ? queue : allFiles;
+  if (shuffleOn && trail.length) return playFile(trail.pop(), list);
   const i = list.indexOf(current);
   playFile(list[(i - 1 + list.length) % list.length], list);
 }
-player.addEventListener('ended', () => { if (autoplayOn) next(); else setButtons(current, false); });
+const again = () => { player.currentTime = 0; player.play().catch(() => {}); };
+player.addEventListener('ended', () => {
+  if (loopMode === 'once' && !loopedOnce) { loopedOnce = true; return again(); }
+  loopedOnce = false;
+  if (autoplayOn) next(); else setButtons(current, false);
+});
 player.addEventListener('timeupdate', () => {
   if (!player.duration) return;
   document.querySelectorAll('.bubble.playing .bar span').forEach(s => s.style.width = (player.currentTime / player.duration * 100) + '%');
@@ -707,7 +745,7 @@ const gear = document.createElement('button');
 gear.id = 'gear'; gear.textContent = '\u2699'; gear.className = 'hidden';
 document.body.appendChild(gear);
 const themeBox = document.createElement('div'); themeBox.id = 'themebox'; themeBox.className = 'hidden';
-themeBox.innerHTML = '<div class="panelrow"><label>Color 1</label><input type="color" id="t-a"></div><div class="panelrow"><label>Color 2</label><input type="color" id="t-b"></div><div class="panelrow"><label>Color 3</label><input type="color" id="t-c"></div><div class="panelrow"><label>Back</label><input type="color" id="t-bg"></div><button id="t-reset">Reset theme</button><hr><button id="shuffle" class="pill">Shuffle: off</button><button id="autoplay" class="pill on">Autoplay: on</button>';
+themeBox.innerHTML = '<div class="panelrow"><label>Color 1</label><input type="color" id="t-a"></div><div class="panelrow"><label>Color 2</label><input type="color" id="t-b"></div><div class="panelrow"><label>Color 3</label><input type="color" id="t-c"></div><div class="panelrow"><label>Back</label><input type="color" id="t-bg"></div><button id="t-reset">Reset theme</button><hr><button id="shuffle" class="pill">Shuffle: off</button><button id="autoplay" class="pill on">Autoplay: on</button><button id="loop" class="pill">Loop: off</button>';
 document.body.appendChild(themeBox);
 ['a', 'b', 'c', 'bg'].forEach(k => {
   const el = $('t-' + k); el.value = theme[k];
@@ -718,8 +756,19 @@ $('t-reset').onclick = () => {
   ['a', 'b', 'c', 'bg'].forEach(k => $('t-' + k).value = theme[k]);
 };
 gear.onclick = () => themeBox.classList.toggle('hidden');
-$('shuffle').onclick = e => { shuffleOn = !shuffleOn; e.target.textContent = 'Shuffle: ' + (shuffleOn ? 'on' : 'off'); e.target.classList.toggle('on', shuffleOn); };
-$('autoplay').onclick = e => { autoplayOn = !autoplayOn; e.target.textContent = 'Autoplay: ' + (autoplayOn ? 'on' : 'off'); e.target.classList.toggle('on', autoplayOn); };
+// shuffle, autoplay and loop are remembered on this device
+function showModes() {
+  [['shuffle', 'Shuffle: ' + (shuffleOn ? 'on' : 'off'), shuffleOn],
+   ['autoplay', 'Autoplay: ' + (autoplayOn ? 'on' : 'off'), autoplayOn],
+   ['loop', 'Loop: ' + loopMode, loopMode !== 'off']].forEach(([id, text, on]) => { $(id).textContent = text; $(id).classList.toggle('on', on); });
+  player.loop = loopMode === 'forever';
+}
+shuffleOn = load('shuffle', false); autoplayOn = load('autoplay', true); loopMode = load('loop', 'off'); played = load('played', []);
+showModes();
+const changed = () => { save('shuffle', shuffleOn); save('autoplay', autoplayOn); save('loop', loopMode); upNext = null; showModes(); prepare(); };
+$('shuffle').onclick = () => { shuffleOn = !shuffleOn; changed(); };
+$('autoplay').onclick = () => { autoplayOn = !autoplayOn; changed(); };
+$('loop').onclick = () => { loopMode = { off: 'forever', forever: 'once', once: 'off' }[loopMode] || 'off'; loopedOnce = false; changed(); };
 
 // ---------- view counter (free Abacus service) ----------
 // counts each browser once. "Reset views" starts a new round at zero.
@@ -805,15 +854,16 @@ function whoop() {
 }
 
 // ---------- soft welcome voice ----------
-// plays sfx/welcome.wav if you add one, otherwise uses the browser's text to speech
+// plays welcome.wav, otherwise uses the browser's text to speech
 function welcome() {
-  const clip = new Audio('sfx/welcome.wav');
-  setTimeout(() => clip.play().catch(() => {
+  const clip = new Audio('welcome.wav');
+  // start right on the tap so phones allow it (the file begins with a short pause)
+  clip.play().catch(() => {
     if (!('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance('Welcome to Galaxy Audios. Choose one to listen to below.');
     u.rate = 0.9; u.pitch = 1.1; u.volume = 0.8;
     speechSynthesis.speak(u);
-  }), 1000);
+  });
 }
 
 // ---------- featured sound (everyone sees it) and admin tab ----------
