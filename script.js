@@ -478,34 +478,69 @@ $('plmake').onclick = () => {
 };
 
 // ---------- toolbar, dock, EQ panel ----------
-// admin and owner codes (note: anyone can read these in the page source)
-const ADMIN_PASSWORD = 'ADMIN777';
-const OWNER_PASSWORD = 'JAYCE1232';
+// admin and owner codes live in Supabase, never in this code
+if (!sessionStorage.getItem('code')) ['admin', 'owner', 'adminRound'].forEach(k => sessionStorage.removeItem(k));
+async function rpc(fn, args) {
+  const headers = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+  if (gToken) headers.Authorization = 'Bearer ' + gToken;
+  const res = await fetch(SB_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers, body: JSON.stringify(args || {}) });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+// featured audio, views and reset number, saved where only the code holders can change them
+async function siteState() {
+  const res = await fetch(SB_URL + '/rest/v1/site_state?select=key,value', { headers: { apikey: SB_KEY }, cache: 'no-store' });
+  if (!res.ok) throw new Error(res.status);
+  return Object.fromEntries((await res.json()).map(r => [r.key, r.value]));
+}
+const myCode = () => sessionStorage.getItem('code') || '';
 function showPanels() {
   const admin = sessionStorage.getItem('admin') === '1', owner = sessionStorage.getItem('owner') === '1';
   $('lock').classList.toggle('hidden', admin); $('adminbox').classList.toggle('hidden', !admin);
   if ($('olock')) { $('olock').classList.toggle('hidden', owner); $('ownerbox').classList.toggle('hidden', !owner); }
 }
-function tryCode(inputId, codes, isOwner) {
-  const input = $(inputId);
-  if (!codes.includes(input.value.trim().toUpperCase())) { input.value = ''; input.placeholder = 'Wrong code'; return; }
-  input.value = '';
+async function tryCode(inputId, isOwner) {
+  const input = $(inputId), code = input.value.trim();
+  if (!code) return;
+  input.value = ''; input.placeholder = 'Checking...';
+  let role;
+  try { role = await rpc('check_code', { code }); } catch (e) { input.placeholder = 'Could not connect'; return; }
+  if (role === 'wait') { input.placeholder = 'Too many tries, wait 10 min'; return; }
+  if (!role || (isOwner && role === 'admin')) { input.placeholder = 'Wrong code'; return; }
+  input.placeholder = 'Unlocked';
+  sessionStorage.setItem('code', code);
   sessionStorage.setItem('admin', '1');
   if (isOwner) sessionStorage.setItem('owner', '1'); // owner gets admin too
   sessionStorage.removeItem('adminRound');
   showPanels(); checkLock();
 }
-const unlock = () => tryCode('pw', [ADMIN_PASSWORD, OWNER_PASSWORD], false);
-const unlockOwner = () => tryCode('opw', [OWNER_PASSWORD], true);
+const unlock = () => tryCode('pw', false);
+const unlockOwner = () => tryCode('opw', true);
 
-// spoiler codes: tap to show, tap again to hide
-function hideCodes() {
-  ['showadmin', 'showowner'].forEach(id => { const b = $(id); if (b) { b.textContent = 'Tap to show'; b.classList.remove('shown'); } });
+// GY2 panel only: see and change the admin and owner codes
+function hideShown() {
+  ['showadmin', 'showowner'].forEach(id => { $(id).textContent = 'Tap to show'; $(id).classList.remove('shown'); });
 }
-[['showadmin', ADMIN_PASSWORD], ['showowner', OWNER_PASSWORD]].forEach(([id, code]) => {
-  const b = $(id); if (!b) return;
-  b.onclick = () => { const show = b.classList.toggle('shown'); b.textContent = show ? code : 'Tap to show'; };
+['admin', 'owner'].forEach(role => {
+  const show = $('show' + role);
+  show.onclick = async () => {
+    if (show.classList.contains('shown')) return hideShown();
+    try {
+      const all = await rpc('get_codes');
+      if (!all) return gSay('Unlock GY2 again');
+      show.textContent = all[role] || 'Not saved yet'; show.classList.add('shown');
+    } catch (e) { gSay('Could not load the code'); }
+  };
+  $('save' + role).onclick = async () => {
+    const value = $('new' + role).value.trim();
+    if (value.length < 8) return gSay('Use at least 8 characters');
+    try {
+      if (!await rpc('set_code', { which: role, new_code: value })) return gSay('Unlock GY2 again');
+      $('new' + role).value = ''; hideShown(); gSay('Code saved');
+    } catch (e) { gSay('Could not save'); }
+  };
 });
+['gy2btn', 'gout'].forEach(id => $(id).addEventListener('click', hideShown));
 $('pwgo').onclick = unlock;
 $('pw').onkeydown = e => { if (e.key === 'Enter') unlock(); };
 if ($('opwgo')) {
@@ -522,7 +557,7 @@ document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
   if (b.dataset.view === 'playlists') { openPl = null; renderPlaylists(); }
 });
 $('eqbtn').onclick = () => { if ($('ownerpanel')) $('ownerpanel').classList.add('hidden'); panel.classList.toggle('hidden'); };
-if ($('ownerbtn')) $('ownerbtn').onclick = () => { panel.classList.add('hidden'); hideCodes(); $('ownerpanel').classList.toggle('hidden'); };
+if ($('ownerbtn')) $('ownerbtn').onclick = () => { panel.classList.add('hidden'); $('ownerpanel').classList.toggle('hidden'); };
 if ($('admintab')) $('admintab').addEventListener('click', () => panel.classList.add('hidden'));
 
 // ---------- owner page ----------
@@ -618,7 +653,7 @@ $('discordbtn').onclick = () => {
 
 $('gout').onclick = () => {
   gToken = null; gShow(); gSay('Locked');
-  ['admin', 'owner', 'adminRound'].forEach(k => sessionStorage.removeItem(k));
+  ['admin', 'owner', 'adminRound', 'code'].forEach(k => sessionStorage.removeItem(k));
   showPanels();
 };
 $('glayout').onclick = async () => {
@@ -693,10 +728,10 @@ const countCall = (action, key) => fetch('https://abacus.jasoncameron.dev/' + ac
   .then(d => d.value);
 async function showViews() {
   try {
-    const round = await countCall('get', 'resets');
-    const counted = load('counted-r' + round, false);
-    $('views').textContent = await countCall(counted ? 'get' : 'hit', 'visitors-r' + round);
-    save('counted-r' + round, true);
+    const s = await siteState();
+    const counted = load('seen-' + s.reset_at, false);
+    $('views').textContent = counted ? s.views : await rpc('add_view');
+    save('seen-' + s.reset_at, true);
   } catch (e) { $('views').textContent = 'unavailable'; }
 }
 showViews();
@@ -705,11 +740,11 @@ showViews();
 async function checkLock() {
   if (sessionStorage.getItem('admin') === null) return;
   try {
-    const round = String(await countCall('get', 'resets'));
+    const round = (await siteState()).reset_at;
     const mine = sessionStorage.getItem('adminRound');
     if (mine === null) sessionStorage.setItem('adminRound', round);
     else if (mine !== round) {
-      ['admin', 'owner', 'adminRound'].forEach(k => sessionStorage.removeItem(k));
+      ['admin', 'owner', 'adminRound', 'code'].forEach(k => sessionStorage.removeItem(k));
       $('pw').value = ''; showPanels();
     }
   } catch (e) {}
@@ -720,9 +755,10 @@ setInterval(checkLock, 30000);
 if ($('resetviews')) $('resetviews').onclick = async () => {
   if (!confirm('Reset views to zero?')) return;
   try {
-    const round = await countCall('hit', 'resets');
-    save('counted-r' + round, true); // so you don't count yourself
-    sessionStorage.setItem('adminRound', String(round)); // you stay unlocked
+    const round = await rpc('reset_views', { code: myCode() });
+    if (!round) throw new Error('not allowed');
+    save('seen-' + round, true); // so you don't count yourself
+    sessionStorage.setItem('adminRound', round); // you stay unlocked
     $('views').textContent = 0;
     $('resetviews').textContent = 'Views reset!';
   } catch (e) { $('resetviews').textContent = 'Reset failed'; }
@@ -786,9 +822,8 @@ const soundId = name => [...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) 
 async function showFeatured() {
   const box = $('featured'); if (!box) return;
   try {
-    const round = await countCall('get', 'featround');
-    const id = round ? await countCall('get', 'feat-' + round) : 0;
-    const file = allFiles.find(f => soundId(f) === id);
+    const picked = (await siteState()).featured;
+    const file = allFiles.find(f => f === picked);
     box.innerHTML = '';
     if (!file) return;
     const label = document.createElement('h3'); label.className = 'gradtext'; label.textContent = 'Featured audio';
@@ -813,9 +848,7 @@ if ($('admintab')) {
     const btn = $('featset'), file = $('featpick').value;
     btn.textContent = 'Saving...';
     try {
-      const round = await countCall('hit', 'featround');
-      const res = await fetch('https://abacus.jasoncameron.dev/create/gy2-audios-wbj4/feat-' + round + '?initializer=' + (file ? soundId(file) : 0));
-      if (!res.ok) throw new Error(res.status);
+      if (!await rpc('set_featured', { code: myCode(), name: file })) throw new Error('not allowed');
       await showFeatured();
       btn.textContent = 'Saved!';
     } catch (e) { btn.textContent = 'Failed, try again'; }
