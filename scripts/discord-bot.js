@@ -109,9 +109,10 @@ async function main() {
   const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : {};
   const all = await sounds();
 
-  const round = await count('featround');
-  const id = round ? await count('feat-' + round) : 0;
-  const featured = all.find(f => soundId(f) === id) || '';
+  const res = await fetch(SB_URL + '/rest/v1/site_state?key=eq.featured&select=value', { headers: { apikey: SB_KEY } });
+  if (!res.ok) throw new Error('Could not read the featured audio');
+  const picked = ((await res.json())[0] || {}).value;
+  const featured = all.find(f => f === picked) || '';
   await update(state, 'featured', WEBHOOK, featured,
     FEATURED_TEXT.replace('{name}', () => nameOf(featured)).replace('{link}', SITE));
 
